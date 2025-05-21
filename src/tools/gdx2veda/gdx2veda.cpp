@@ -30,8 +30,8 @@
 #include <iostream>
 #include <map>
 
-#include "../../gdlib/strutilx.hpp"
-#include "../../gdlib/utils.hpp"
+#include "gdlib/strutilx.hpp"
+#include "gdlib/utils.hpp"
 #include "gdx2veda.hpp"
 
 namespace gdx2veda {

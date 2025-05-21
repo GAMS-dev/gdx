@@ -5,15 +5,15 @@
 #include <string>
 #include <vector>
 
-#include "../library/common.hpp"
-#include "../library/short_string.hpp"
 #include "container.hpp"
+#include "library/common.hpp"
+#include "library/short_string.hpp"
 #include "vdd.hpp"
 
 // Global constants
-#include "../../../generated/gclgms.h"
+#include "generated/gclgms.h"
 // GDX library interface
-#include "../../../generated/gdxcc.h"
+#include "generated/gdxcc.h"
 
 namespace gdx2veda {
 

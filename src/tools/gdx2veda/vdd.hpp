@@ -6,10 +6,10 @@
 #include <map>
 #include <string>
 
-#include "../../gdlib/gmsdata.hpp"
-#include "../../gdlib/strhash.hpp"
-#include "../library/short_string.hpp"
 #include "container.hpp"
+#include "gdlib/gmsdata.hpp"
+#include "gdlib/strhash.hpp"
+#include "library/short_string.hpp"
 
 namespace gdx2veda {
 
