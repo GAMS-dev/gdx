@@ -26,12 +26,13 @@
 #include <string> // for string
 #include <cstring> // for strerror, size_t, strcmp, strcpy
 
+#include "p3io.hpp"
 #include "sysutils_p3.hpp"
 #include "p3platform.hpp"// for OSFileType, tOSFileType
 
-#include "global/unit.h" // for UNIT_INIT_FINI
+#include "unit.h" // for UNIT_INIT_FINI
 
-#include "gdlib/utils.hpp" // for ui16
+#include "utils.hpp" // for ui16
 
 #if defined( _WIN32 )
    #include <Windows.h>
@@ -94,6 +95,9 @@ std::string ExtractFileExt( const std::string &FileName )
 bool FileExists( const std::string &FileName )
 {
 #if defined(_WIN32)
+   // put \\?\ in front of long absolute paths
+   if(FileName.length() > MAX_PATH && std::isalpha(FileName.front()) && FileName[1] == ':')
+      return !_access((R"(\\?\)"+FileName).c_str(), 0);
    return !_access(FileName.c_str(), 0);
 #else
    return !access(FileName.c_str(), F_OK);
@@ -449,7 +453,11 @@ int FindFirst(const std::string &Path, const int Attr, TSearchRec &F )
 #if defined(_WIN32)
    HANDLE fHandle;
    F.FindData = new _WIN32_FIND_DATAA{}; // will be freed in F destructor
-   F.FindHandle = fHandle = FindFirstFileA(Path.c_str(), F.FindData );
+   if(Path.length() > MAX_PATH && std::isalpha(Path.front()) && Path[1] == ':')
+      fHandle = FindFirstFileA((R"(\\?\)"+Path).c_str(), F.FindData );
+   else
+      fHandle = FindFirstFileA(Path.c_str(), F.FindData );
+   F.FindHandle = fHandle;
    if (INVALID_HANDLE_VALUE != fHandle) {
       auto res = FindMatchingFile(F);
       if (res != 0)
@@ -688,6 +696,66 @@ void IntToStr( int64_t n, char *res, size_t &len )
       res[w2++] = res[w++];
    len = static_cast<size_t>( w2 );
    res[len] = '\0';
+}
+
+// this is VERY ugly, edit the str() ShortString
+std::string FloatToStr( double v )
+{
+   throw std::runtime_error("Not fully implemented yet!");
+   // TODO: Unfinished!
+
+   std::array<char, 64> sbuf {};
+
+   if (v == 0.0)
+      return "0"s;
+
+   size_t eLen;
+   rtl::p3io::P3_Str_dd0( v, sbuf.data(), 64, &eLen );
+   std::string s { sbuf.data() };
+   if( v < 0.0 )
+      v = -v;
+   int k = LastDelimiter( "+-"s, s );
+   int j = utils::pos( '.', s );
+   if (v >= 1e-4 && v < 1e15)
+   {
+      int i, e;
+      utils::val( s.substr( k, 5 ), e, i );
+      for( i = k - 1; i <= static_cast<int>(s.length()); i++ )
+         s[i] = '0';
+      if (e >= 0)
+      {
+         for (i = j + 1; i <= j + e; i++) {
+            s[i - 1] = s[i];
+         }
+         s[j + e] = '.';
+         for (i = (int)s.length(); i >= j + e + 1; i--) {
+            s[i] = ' ';
+            if( i == j + e + 1 )
+               s[j + e] = ' ';
+            else
+               break;
+         }
+      }
+      else {
+
+      }
+   }
+   else {
+
+   }
+
+   // only for short strings
+   j = 0;
+   std::array<char, 256> res {'\0'};
+   for (int i{}; i < static_cast<int>(s.length()); i++)
+   {
+      if (s[i] != ' ')
+      {
+         j++;
+         res[j] = s[i];
+      }
+   }
+   return { res.data() };
 }
 
 double EncodeTime( const uint16_t hour, const uint16_t min, const uint16_t sec, const uint16_t msec) {

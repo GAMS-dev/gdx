@@ -34,20 +34,20 @@ variables:
 build-leg-image:
   extends: .build-leg-image
   script:
-    - docker build -t registry.gams.com/devel/gdx/leg/builder-gdx:latest ci/images/leg
-    - docker push registry.gams.com/devel/gdx/leg/builder-gdx:latest
+    - docker build -t $DEVEL_CONTAINER_REG/gdx/leg/builder-gdx:latest ci/images/leg
+    - docker push $DEVEL_CONTAINER_REG/gdx/leg/builder-gdx:latest
 
 build-leg-analyze-image:
   extends: .build-leg-image
   script:
-    - docker build -t registry.gams.com/devel/gdx/leg/builder-analyze:latest ci/images/leg-analyze
-    - docker push registry.gams.com/devel/gdx/leg/builder-analyze:latest
+    - docker build -t $DEVEL_CONTAINER_REG/gdx/leg/builder-analyze:latest ci/images/leg-analyze
+    - docker push $DEVEL_CONTAINER_REG/gdx/leg/builder-analyze:latest
 
 build-leg-deploy-image:
   extends: .build-leg-image
   script:
-    - docker build -t registry.gams.com/devel/gdx/leg/builder-deploy:latest ci/images/leg-deploy
-    - docker push registry.gams.com/devel/gdx/leg/builder-deploy:latest
+    - docker build -t $DEVEL_CONTAINER_REG/gdx/leg/builder-deploy:latest ci/images/leg-deploy
+    - docker push $DEVEL_CONTAINER_REG/gdx/leg/builder-deploy:latest
 
 #=======================================================================================================================
 
@@ -56,7 +56,7 @@ apigenerator:
   tags: [linux]
   dependencies: []
   image:
-    name: registry.gams.com/devel/gdx/leg/builder-gdx:latest
+    name: $DEVEL_CONTAINER_REG/gdx/leg/builder-gdx:latest
     entrypoint: [ "" ]
   script:
     - mkdir -p apifiles
@@ -103,7 +103,7 @@ build-leg:
     - python3 ciscripts/report_for_log.py gcc build_log.txt warnings.xml
     - mv libgdx-static.a libgdx-linux.a
     - mkdir -p ./build
-    - mv {gdxdump,gdxdiff,gdxmerge} ./build
+    - for tool in gdxdump gdxdiff gdxmerge; do mv ./src/tools/$tool/$tool ./build; done
   needs: [fetch-ci-scripts,apigenerator]
   artifacts:
     name: gdx-leg
@@ -148,7 +148,7 @@ build-lag:
     - python3 ciscripts/report_for_log.py gcc build_log.txt warnings.xml
     - mv libgdx-static.a libgdx-linux.a
     - mkdir -p ./build
-    - mv {gdxdump,gdxdiff,gdxmerge} ./build
+    - for tool in gdxdump gdxdiff gdxmerge; do mv ./src/tools/$tool/$tool ./build; done
   needs: [fetch-ci-scripts,apigenerator]
   artifacts:
     name: gdx-lag
@@ -169,7 +169,7 @@ build-deg:
     - python3 ciscripts/report_for_log.py clang build_log.txt warnings.xml
     - mv libgdx-static.a libgdx-macos.a
     - mkdir -p ./build
-    - mv {gdxdump,gdxdiff,gdxmerge} ./build
+    - for tool in gdxdump gdxdiff gdxmerge; do mv ./src/tools/$tool/$tool ./build; done
   needs: [fetch-ci-scripts,apigenerator]
   artifacts:
     name: gdx-deg
@@ -195,7 +195,7 @@ build-dac:
     - lipo -create libgdxcclib64_deg.dylib libgdxcclib64_dac.dylib -output libgdxcclib64.dylib
     - lipo -create libgdx-macos-deg.a libgdx-macos-dac.a -output libgdx-macos.a
     - mkdir -p ./build
-    - mv {gdxdump,gdxdiff,gdxmerge} ./build
+    - for tool in gdxdump gdxdiff gdxmerge; do mv ./src/tools/$tool/$tool ./build; done
   needs: [fetch-ci-scripts,apigenerator,build-deg]
   artifacts:
     name: gdx-dac
@@ -344,16 +344,28 @@ test-wei:
 #     - !reference [ .get-gams ]
 #     - !reference [ .gams-folder-leg ]
 #     - GAMS_PATH=/cache/gams-installs/`cat gams_folder_leg.txt`/
-#     - PATH="$GAMS_PATH:$PATH"
-#     - mkdir -p ~/miniconda3
-#     - curl https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh -o ~/miniconda3/miniconda.sh
-#     - bash ~/miniconda3/miniconda.sh -b -u -p ~/miniconda3
-#     - rm -rf ~/miniconda3/miniconda.sh
-#     - ~/miniconda3/bin/conda init bash
-#     - source ~/.bashrc
-#     - ./src/tools/tests/environments/conda/install.sh
-#     - conda activate gdxtools
-#     - python3 ./src/tools/tests/main.py
+#     - python3 -m venv ./venv
+#     - source ./venv/bin/activate
+#     - python3 -m pip install --upgrade pip
+#     - python3 -m pip install -r ./src/tools/tests/environment/requirements.txt
+#     - PATH="$GAMS_PATH:$PATH" python3 ./src/tools/tests/main.py
+
+# test-gdxtools-lag:
+#   stage: test-gdxtools
+#   tags: [linux-arm64]
+#   image:
+#     name: $MACHINES_CONTAINER_REG/lag/builder-full:latest
+#     entrypoint: [""]
+#   needs: [fetch-ci-scripts,build-lag]
+#   script:
+#     - !reference [ .get-gams ]
+#     - !reference [ .gams-folder-leg ]
+#     - GAMS_PATH=/cache/gams-installs/`cat gams_folder_leg.txt`/
+#     - python3 -m venv ./venv
+#     - source ./venv/bin/activate
+#     - python3 -m pip install --upgrade pip
+#     - python3 -m pip install -r ./src/tools/tests/environment/requirements.txt
+#     - PATH="$GAMS_PATH:$PATH" python3 ./src/tools/tests/main.py
 
 # test-gdxtools-deg:
 #   stage: test-gdxtools
@@ -363,16 +375,11 @@ test-wei:
 #     - !reference [ .get-gams ]
 #     - !reference [ .gams-folder-deg ]
 #     - GAMS_PATH=$HOME/cache/gams-installs/`cat gams_folder_deg.txt`
-#     - PATH="$GAMS_PATH:$PATH"
-#     - mkdir -p ~/miniconda3
-#     - curl https://repo.anaconda.com/miniconda/Miniconda3-latest-MacOSX-x86_64.sh -o ~/miniconda3/miniconda.sh
-#     - bash ~/miniconda3/miniconda.sh -b -u -p ~/miniconda3
-#     - rm -rf ~/miniconda3/miniconda.sh
-#     - ~/miniconda3/bin/conda init bash
-#     - source ~/.bashrc
-#     - ./src/tools/tests/environments/conda/install.sh
-#     - conda activate gdxtools
-#     - python3 ./src/tools/tests/main.py
+#     - python3 -m venv ./venv
+#     - source ./venv/bin/activate
+#     - python3 -m pip install --upgrade pip
+#     - python3 -m pip install -r ./src/tools/tests/environment/requirements.txt
+#     - PATH="$GAMS_PATH:$PATH" python3 ./src/tools/tests/main.py
 
 # test-gdxtools-dac:
 #   stage: test-gdxtools
@@ -382,16 +389,11 @@ test-wei:
 #     - !reference [ .get-gams ]
 #     - !reference [ .gams-folder-dac ]
 #     - GAMS_PATH=$HOME/cache/gams-installs/`cat gams_folder_dac.txt`
-#     - PATH="$GAMS_PATH:$PATH"
-#     - mkdir -p ~/miniconda3
-#     - curl https://repo.anaconda.com/miniconda/Miniconda3-latest-MacOSX-arm64.sh -o ~/miniconda3/miniconda.sh
-#     - bash ~/miniconda3/miniconda.sh -b -u -p ~/miniconda3
-#     - rm -rf ~/miniconda3/miniconda.sh
-#     - ~/miniconda3/bin/conda init bash
-#     - source ~/.bashrc
-#     - ./src/tools/tests/environments/conda/install.sh
-#     - conda activate gdxtools
-#     - python3 ./src/tools/tests/main.py
+#     - python3 -m venv ./venv
+#     - source ./venv/bin/activate
+#     - python3 -m pip install --upgrade pip
+#     - python3 -m pip install -r ./src/tools/tests/environment/requirements.txt
+#     - PATH="$GAMS_PATH:$PATH" python3 ./src/tools/tests/main.py
 
 # test-gdxtools-wei:
 #   stage: test-gdxtools
@@ -404,15 +406,13 @@ test-wei:
 #     - !reference [ .gams-folder-wei ]
 #     - $gmsdirname = Get-Content mygmsdir.tmp -Raw
 #     - $GAMS_PATH = "C:\Cache\gams-installs\$gmsdirname"
+#     - python -m venv .\venv
+#     - .\venv\Scripts\Activate.ps1
+#     - python -m pip install --upgrade pip
+#     - python -m pip install -r .\src\tools\tests\environment\requirements.txt
 #     - $env:Path = "$GAMS_PATH;$GAMS_PATH\gbin;" + $env:Path
-#     # - $env:GAMSDIR = "$GAMS_PATH;$GAMS_PATH\gbin"
-#     - curl https://repo.anaconda.com/miniconda/Miniconda3-latest-Windows-x86_64.exe -o miniconda.exe
-#     - start /wait "" miniconda.exe /S
-#     - del miniconda.exe
-#     # - Update-SessionEnvironment
-#     - .\src\tools\tests\environments\conda\install.sh
-#     - conda activate gdxtools
-#     - python3 .\src\tools\tests\main.py
+#     - $env:GAMS_SYSTEM_DIRECTORY = "$GAMS_PATH"
+#     - python .\src\tools\tests\main.py
 
 #=======================================================================================================================
 
@@ -420,7 +420,7 @@ leak-check-leg:
   stage: leak-check
   tags: [linux]
   image:
-    name: registry.gams.com/devel/ciscripts/leg/builder-valgrind-codequality:latest
+    name: $DEVEL_CONTAINER_REG/ciscripts/leg/builder-valgrind-codequality:latest
     entrypoint: [""]
   when: manual # FIXME: resolve GLIBC_2.* not found!
   needs: [fetch-ci-scripts,build-debug-leg]
@@ -523,7 +523,7 @@ deploy-gitlab-github:
   tags: [linux]
   needs: [build-leg,build-dac,build-wei,apigenerator]
   image:
-    name: registry.gams.com/devel/gdx/leg/builder-deploy:latest
+    name: $DEVEL_CONTAINER_REG/gdx/leg/builder-deploy:latest
     entrypoint: [""]   # prevent startup.sh
   script:
     - GDX_TAG_NAME="`python3 ci/changelog_head.py tag_name`"
@@ -541,7 +541,7 @@ deploy-gitlab-github:
       -d "${GDX_DESCRIPTION}"
       -n "${GDX_RELEASE_NAME}"
     - sleep 10s # make sure the release is available to reference
-    - cp gdxcclib64.dll apifiles/*.h apifiles/*.hpp apifiles/*.c apifiles/*.cpp .
+    - cp apifiles/*.h apifiles/*.hpp apifiles/*.c apifiles/*.cpp .
     - cp gdx-static.lib libgdx-windows.lib
     - |
       for fn in libgdxcclib64.so gdxcclib64.dll libgdxcclib64.dylib libgdx-macos.a libgdx-linux.a libgdx-windows.lib gclgms.h gcmutex.h gdxcc.h gdxcc.c gdxcwrap.h gdxcclib.cpp

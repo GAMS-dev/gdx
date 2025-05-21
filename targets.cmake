@@ -14,13 +14,6 @@ endif ()
 target_link_libraries(gdxcclib64 ${mylibs} ${cclib-link-options})
 set_property(TARGET gdxcclib64 PROPERTY POSITION_INDEPENDENT_CODE ON)
 
-# Check compilation of unused infrastructure units
-set(BASE_ALL OFF CACHE BOOL "Check compilation of unused infrastructure units")
-if(BASE_ALL)
-    add_library(base-units-all STATIC ${base-units-all})
-    target_include_directories(base-units-all PRIVATE ${inc-dirs})
-endif()
-
 # Static library
 add_library(gdx-static STATIC ${gdx-core})
 target_include_directories(gdx-static PRIVATE ${inc-dirs})
@@ -36,7 +29,7 @@ target_link_libraries(gdxtest gdx-static ${mylibs})
 # Unit test suite (against GDX dynamic library)
 add_executable(gdxwraptest src/tests/doctestmain.cpp src/tests/gdxtests.cpp generated/gdxcc.c)
 target_link_libraries(gdxwraptest ${mylibs})
-target_include_directories(gdxwraptest PRIVATE src generated)
+target_include_directories(gdxwraptest PRIVATE src generated src/gdlib)
 target_compile_options(gdxwraptest PRIVATE -DGXFILE_CPPWRAP -DGC_NO_MUTEX)
 endif()
 
@@ -97,58 +90,5 @@ endif()
 
 set(NO_TOOLS OFF CACHE BOOL "Skip building GDX tools")
 if(NOT NO_TOOLS)
-
-# Library for gdxdump, gdxdiff and gdxmerge
-add_library(gdxtools-library
-    generated/gdxcc.h
-    generated/gdxcc.c
-    src/tools/library/common.hpp
-    src/tools/library/common.cpp
-    src/tools/library/short_string.hpp
-    src/tools/library/short_string.cpp
-    src/tools/library/cmdpar.hpp
-    src/tools/library/cmdpar.cpp
-    ${base-units-all}
-)
-target_include_directories(gdxtools-library PRIVATE ${inc-dirs})
-target_link_libraries(gdxtools-library gdx-static)
-if (UNIX)
-    target_link_libraries(gdxtools-library ${CMAKE_DL_LIBS})
-endif ()
-
-# gdxdump
-add_executable(gdxdump
-        src/tools/gdxdump/gdxdump.hpp
-    src/tools/gdxdump/gdxdump.cpp
-)
-target_include_directories(gdxdump PRIVATE ${inc-dirs})
-target_link_libraries(gdxdump gdxtools-library)
-
-# gdxdiff
-add_executable(gdxdiff
-    src/tools/gdxdiff/gdxdiff.hpp
-    src/tools/gdxdiff/gdxdiff.cpp
-)
-target_include_directories(gdxdiff PRIVATE ${inc-dirs})
-target_link_libraries(gdxdiff gdxtools-library)
-
-# gdxmerge
-add_executable(gdxmerge
-    src/tools/gdxmerge/gdxmerge.hpp
-    src/tools/gdxmerge/gdxmerge.cpp
-)
-target_include_directories(gdxmerge PRIVATE ${inc-dirs})
-target_link_libraries(gdxmerge gdxtools-library)
-
-# gdx2veda
-add_executable(gdx2veda
-    src/tools/gdx2veda/container.hpp
-    src/tools/gdx2veda/vdd.hpp
-    src/tools/gdx2veda/vdd.cpp
-    src/tools/gdx2veda/gdx2veda.hpp
-    src/tools/gdx2veda/gdx2veda.cpp
-)
-target_include_directories(gdx2veda PRIVATE ${inc-dirs})
-target_link_libraries(gdx2veda gdxtools-library)
-
+add_subdirectory(src/tools)
 endif(NOT NO_TOOLS)

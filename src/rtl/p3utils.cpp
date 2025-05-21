@@ -37,10 +37,10 @@
 #include "../gdlib/strutilx.hpp"     // for DblToStr
 #include "../gdlib/utils.hpp"        // for in, trim, val
 
-#include "global/modhead.hpp"        // for STUBWARN
 #include "math_p3.hpp"               // for IntPower
 #include "p3platform.hpp"            // for tOSPlatform, OSPlatform, OSFileType
 #include "sysutils_p3.hpp"           // for ExtractFilePath, ExcludeTrailingPa...
+#include "p3io.hpp"
 
 #if defined(_WIN32)
    // Windows
@@ -78,6 +78,7 @@
    #include <unistd.h>
    #include <poll.h>
 #endif
+#include "dtoaLoc.h"
 
 using namespace rtl::sysutils_p3;
 using namespace rtl::p3platform;
@@ -351,10 +352,9 @@ static inline bool p3IsValidHandle(const Tp3FileHandle h) {
 int p3FileOpen( const std::string &fName, Tp3FileOpenAction mode, Tp3FileHandle &h )
 {
 #if defined(_WIN32)
-   DWORD lowMode;
-   HANDLE hFile;
+   HANDLE hFile {};
 
-   lowMode = mode & 3;
+   const DWORD lowMode = mode & 3;
    if (3 == lowMode) {
       h = INVALID_HANDLE_VALUE;
       return ERROR_INVALID_PARAMETER;
@@ -371,20 +371,30 @@ int p3FileOpen( const std::string &fName, Tp3FileOpenAction mode, Tp3FileHandle 
       }
    }
    else
-      hFile = CreateFileA (fName.c_str(), accessMode[lowMode], shareMode[lowMode], nullptr,
+   {
+      bool longAbsPath {};
+#if defined(_WIN32)
+      longAbsPath = fName.length() > MAX_PATH && std::isalpha(fName.front()) && fName[1] == ':';
+#endif
+      if(longAbsPath)
+         hFile = CreateFileA ((R"(\\?\)"+fName).c_str(), accessMode[lowMode], shareMode[lowMode], nullptr,
                           createHow[lowMode], FILE_ATTRIBUTE_NORMAL, nullptr);
-   if (INVALID_HANDLE_VALUE == hFile) {
+      else
+         hFile = CreateFileA (fName.c_str(), accessMode[lowMode], shareMode[lowMode], nullptr,
+                          createHow[lowMode], FILE_ATTRIBUTE_NORMAL, nullptr);
+   }
+   if( INVALID_HANDLE_VALUE == hFile )
+   {
       h = INVALID_HANDLE_VALUE;
-      int result = win2c(static_cast<int>(GetLastError()));
-      if (0 == result) { /* ouch: just pick a likely but non-specific code */
+      int result = win2c( static_cast<int>( GetLastError() ) );
+      if( 0 == result )
+      { /* ouch: just pick a likely but non-specific code */
          result = EACCES;
       }
       return result;
    }
-   else {
-      h = hFile;
-      return 0;
-   }
+   h = hFile;
+   return 0;
 #else
    if (fName.empty()) {
       if (mode == Tp3FileOpenAction::p3OpenRead)
@@ -841,12 +851,12 @@ int p3Chmod( const std::string &path, int mode )
 
 double RealTrunc( double x )
 {
-   return static_cast<int>( x );
+   return std::trunc( x );
 }
 
-double ReadRound( double x )
+double RealRound( double x )
 {
-   return static_cast<int>( x + 0.5 * ( x >= 0 ? 1.0 : -1.0 ) );
+   return std::trunc( x + 0.5 * ( x >= 0 ? 1.0 : -1.0 ) );
 }
 
 //constexpr int MAXDIGITS = 17;// at most this many decimal digits from a double
@@ -862,23 +872,28 @@ bool delphiGetDecDigits( double y, int mode, int nDigits, std::string &digits, i
 {
    // ...
    // TODO: Implement me!
-   STUBWARN();
+   throw std::runtime_error("Not fully implemented yet!");
    return false;
 }
 
-bool p3GetDecDigits( double y, int mode, int nDigits, std::string &digits, int &decPos, int &minusCnt )
+bool p3GetDecDigits( const double y, const int mode, const int nDigits, std::string &digits, int &decPos, int &minusCnt )
 {
-   // ...
-   // TODO: Implement me!
-   STUBWARN();
-   return false;
+   std::array<char, 256> buf;
+   char *pend;
+   const auto p = dtoaLoc( y, mode, nDigits, buf.data(), buf.size() * sizeof( char ), &decPos, &minusCnt, &pend );
+   if( !p )
+      return false;
+   //int totdig = pend - p;
+   minusCnt = !!minusCnt;// 1 if negative, 0 otherwise
+   digits.assign( p );
+   return true;
 }
 
 std::string p3FloatToEfmt( double x, int width, int decimals )
 {
    // ...
    // TODO: Implement me!
-   STUBWARN();
+   throw std::runtime_error("Not fully implemented yet!");
    return {};
 }
 
@@ -908,19 +923,19 @@ T myMin( T a, T b )
 }
 
 // FIXME: AS: This seems slow.
-std::string FloatToE( double y, int decimals )
+std::string FloatToE( const double y, int decimals )
 {
    auto myRoundTo = []( const double x, const int i ) -> double {
       const double zeroFive = 0.5 * ( x > 0.0 ? 1.0 : -1.0 );
-      if( !i ) return static_cast<int>( x + zeroFive );
+      if( !i ) return std::trunc( x + zeroFive );
       if( i > 0 )
       {
          // use positive power of 10 to avoid roundoff error in z
-         const double z { rtl::math_p3::IntPower( 10, i ) };
-         return static_cast<int>( x * z + zeroFive ) * z;
+         const double z { math_p3::IntPower( 10, i ) };
+         return std::trunc( x * z + zeroFive ) / z;
       }
-      const double z { rtl::math_p3::IntPower( 10, -i ) };
-      return static_cast<int>( x / z + zeroFive ) * z;
+      const double z { math_p3::IntPower( 10, -i ) };
+      return std::trunc( x / z + zeroFive ) * z;
    };
 
    /* FloatToE */
@@ -929,7 +944,7 @@ std::string FloatToE( double y, int decimals )
    if( x != 0.0 )
    {
       int n {};
-      while( x >= 1.0 )
+      while( x >= 10.0 )
       {
          n++;
          x /= 10.0;
@@ -939,9 +954,13 @@ std::string FloatToE( double y, int decimals )
          n--;
          x *= 10.0;
       }
-      x = myRoundTo( x, decimals ) * rtl::math_p3::IntPower( 10.0, n );
+      x = myRoundTo( x, decimals ) * math_p3::IntPower( 10.0, n );
    }
-   std::string s { gdlib::strutilx::DblToStr( x ) };
+   //std::string s { gdlib::strutilx::DblToStr( x ) };
+   std::array<char, 255> sbuf {};
+   size_t eLen;
+   p3io::P3_Str_dd0( x, sbuf.data(), 255, &eLen );
+   std::string s { sbuf.data() };
 
    // edit and fix sign
    int k = LastDelimiter( "+-", s );
@@ -953,7 +972,7 @@ std::string FloatToE( double y, int decimals )
    int e, i;
    utils::val( s.substr( k, 5 ), e, i );
    e = std::abs( e );
-   return res + s.substr( s.length() - 2, 2 );
+   return res + ( e > 99 ? IntToStr( e ) : s.substr( s.length() - 2, 2 ) );
 }
 
 std::string ParamStrZero()
@@ -1112,11 +1131,11 @@ int xGetExecName( std::string &execName, std::string &msg )
    }
    else
    {
-      ssz = std::min<decltype(ssz)>( execBuf.size() - 1, ssz );
+      ssz = std::min<decltype( ssz )>( execBuf.size() - 1, ssz );
       rc = 0;
    }
 #elif defined( _WIN32 )
-   if( const auto k = GetModuleFileNameA( nullptr, execBuf.data(), static_cast<DWORD>(sizeof( char ) * execBuf.size()) ); !k )
+   if( const auto k = GetModuleFileNameA( nullptr, execBuf.data(), static_cast<DWORD>( sizeof( char ) * execBuf.size() ) ); !k )
    {
       msg = "GetModuleFileName() failure: rc="s + IntToStr( k );
       execName.clear();
@@ -1772,6 +1791,7 @@ T_P3SOCKET p3SockCreateServerSocket( int port, bool reuse, int *retCode )
    SOCKADDR_IN addr;
    (void) std::memset( &addr, 0, sizeof( addr ) );
    addr.sin_family = AF_INET;
+   // Use inet_pton() or InetPton() instead or define _WINSOCK_DEPRECATED_NO_WARNINGS to disable deprecated API warnings
    addr.sin_addr.s_addr = inet_addr( "127.0.0.1" );
    //InetPtonA( AF_INET, "127.0.0.1", &addr );
    addr.sin_port = htons( port );
@@ -1864,5 +1884,14 @@ int p3SockGetPort( T_P3SOCKET s, int &res )
    return result;
 }
 #endif // __IN_CPPMEX__
+
+int p3SomeIOResult()
+{
+#if defined(_WIN32)
+   return ERROR_OPEN_FAILED;
+#else
+   return 0;
+#endif
+}
 
 }// namespace rtl::p3utils
