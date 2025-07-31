@@ -16,18 +16,19 @@ std::ostream &errorStream{std::cout};
 // std::ostream &errorStream { std::cerr };
 
 void printErrorMessage(const std::string &message) {
-  errorStream << message << std::endl;
+  errorStream << message << '\n';
 }
 
 void printErrorMessageWithError(const std::string &message) {
-  errorStream << "Error: " << message << std::endl;
+  errorStream << "Error: " << message << '\n';
 }
 
 // TODO: Make this a no-op in release mode builds (NDEBUG set)
 // The assert checks in Delphi/P3 will be removed in debug builds
 void assertWithMessage(const bool expression, const std::string &message) {
-  if (!expression)
+  if (!expression) {
     printErrorMessage(message);
+  }
   assert(expression);
 }
 
@@ -35,22 +36,28 @@ std::string gdxSpecialValuesStr(const int i) {
   if (i < 0 || i >= GMS_SVIDX_MAX) {
     assertWithMessage(false, "Unknown type");
     return "Unknown";
-  } else
-    return gmsSVText[i];
+  }
+
+  return gmsSVText[i];
 }
 
 std::string gdxDataTypStr(const int i) {
   switch (i) {
   case 0:
     return "Set";
+
   case 1:
     return "Par";
+
   case 2:
     return "Var";
+
   case 3:
     return "Equ";
+
   case 4:
     return "Alias";
+
   default:
     assertWithMessage(false, "Unknown type");
     return "Unknown";
@@ -61,75 +68,95 @@ std::string gdxDataTypStrL(const int i) {
   if (i < 0 || i >= GMS_DT_MAX) {
     assertWithMessage(false, "Unknown type");
     return "Unknown";
-  } else
-    return gmsGdxTypeText[i];
+  }
+
+  return gmsGdxTypeText[i];
 }
 
 std::string valTypStr(const int i) {
   if (i < 0 || i >= GMS_VAL_MAX) {
     assertWithMessage(false, "Unknown type");
     return "Unknown";
-  } else {
-    constexpr std::array valsTypTxt{"L", "M", "LO", "UP", "SCALE"};
-    return valsTypTxt[i];
-
-    // std::string result { gmsValTypeText[i] };
-    // result.erase( 0, 1 );
-    // for( char &c: result ) c = static_cast<char>( toupper( c ) );
-    // return result;
   }
+
+  constexpr std::array valsTypTxt{"L", "M", "LO", "UP", "SCALE"};
+  return valsTypTxt[i];
+
+  // std::string result{gmsValTypeText[i]};
+  // result.erase(0, 1);
+  // for (char &c : result) {
+  //   c = static_cast<char>(toupper(c));
+  // }
+  // return result;
 }
 
 std::string varTypStr(const int i) {
   if (i < 0 || i >= GMS_VARTYPE_MAX) {
     assertWithMessage(false, "Unknown type");
     return "Unknown";
-  } else {
-    constexpr std::array varsTypTxt{"unknown ", "binary  ", "integer ", "positive", "negative", "free    ", "sos1    ", "sos2    ", "semicont", "semiint "};
-    return varsTypTxt[i];
-
-    // return gmsVarTypeText[i];
   }
+
+  constexpr std::array varsTypTxt{
+      "unknown ",
+      "binary  ",
+      "integer ",
+      "positive",
+      "negative",
+      "free    ",
+      "sos1    ",
+      "sos2    ",
+      "semicont",
+      "semiint "};
+  return varsTypTxt[i];
+
+  // return gmsVarTypeText[i];
 }
 
 std::string specialValueStr(const int i) {
   if (i < 0 || i >= GMS_SVIDX_MAX) {
     assertWithMessage(false, "Unknown type");
     return "Unknown";
-  } else {
-    constexpr std::array svTxt{"Undf", "NA", "+Inf", "-Inf", "Eps", "0", "AcroN"};
-    return svTxt[i];
-
-    // return gmsSVText[i];
   }
+
+  constexpr std::array svTxt{"Undf", "NA", "+Inf", "-Inf", "Eps", "0", "AcroN"};
+  return svTxt[i];
+
+  // return gmsSVText[i];
 }
 
 std::vector<std::string> splitString(const std::string &string, const char delimiter) {
   std::vector<std::string> tokens;
   std::istringstream iss(string);
   std::string token;
-  while (getline(iss, token, delimiter))
+  while (getline(iss, token, delimiter)) {
     tokens.emplace_back(token);
+  }
   return tokens;
 }
 
 bool canBeQuoted(const char *s, const size_t slen) {
-  if (!s)
+  if (s == nullptr) {
     return false;
+  }
+
   bool saw_single{}, saw_double{};
   for (int i{}; i < (int)slen; i++) {
     char Ch{s[i]};
     if (Ch == '\'') {
-      if (saw_double)
+      if (saw_double) {
         return false;
+      }
       saw_single = true;
     } else if (Ch == '\"') {
-      if (saw_single)
+      if (saw_single) {
         return false;
+      }
       saw_double = true;
-    } else if (static_cast<unsigned char>(Ch) < ' ')
+    } else if (static_cast<unsigned char>(Ch) < ' ') {
       return false;
+    }
   }
+
   return true;
 }
 

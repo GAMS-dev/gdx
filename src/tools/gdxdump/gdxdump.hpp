@@ -1,5 +1,4 @@
-#ifndef GDX_GDXDUMP_H
-#define GDX_GDXDUMP_H
+#pragma once
 
 #include <array>
 #include <cstdint>
@@ -54,9 +53,6 @@ void WriteSymbolsAsSet(bool DomInfo);
 
 void WriteSymbol(int SyNr);
 
-// Auxiliary function for WriteSymbolCSV and WriteSetText
-int64_t DelphiRound(double x);
-
 void WriteSymbolCSV(int SyNr);
 
 void WriteSymbolInfo();
@@ -74,5 +70,3 @@ void WriteAcronyms();
 int main(int argc, const char *argv[]);
 
 } // namespace gdxdump
-
-#endif // GDX_GDXDUMP_H

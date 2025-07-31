@@ -10,19 +10,22 @@
 namespace library {
 
 ShortString::ShortString() {
-  buffer.front() = '\0';
+  buffer[0] = '\0';
 }
 
 ShortString::ShortString(const char *s) {
   const size_t s_length{std::strlen(s)};
+
 #if defined(ENABLE_ASSERTIONS)
   assert(s_length < GMS_SSSIZE);
 #endif
+
   std::memcpy(buffer.data(), s, s_length);
   buffer[s_length] = '\0';
 }
 
-ShortString::ShortString(const std::string &s) : ShortString(s.data()) {}
+ShortString::ShortString(const std::string &s)
+    : ShortString(s.data()) {}
 
 char *ShortString::data() {
   return buffer.data();
@@ -45,29 +48,34 @@ uint8_t ShortString::length() const {
 }
 
 char ShortString::front() const {
-  const char c{buffer.front()};
 #if defined(ENABLE_ASSERTIONS)
-  assert(c != '\0');
+  assert(buffer[0] != '\0');
 #endif
-  return c;
+
+  return buffer[0];
 }
 
 char ShortString::back() const {
   const uint8_t length{this->length()};
+
 #if defined(ENABLE_ASSERTIONS)
   assert(length > 0);
 #endif
+
   return buffer[length - 1];
 }
 
 char ShortString::at(const uint8_t i) const {
 #if defined(ENABLE_ASSERTIONS)
-  [[maybe_unused]] const uint8_t length{this->length()};
-  if (i > 0)
+  const uint8_t length{this->length()};
+
+  if (i > 0) {
     assert(i < length);
-  else
+  } else {
     assert(i <= length);
+  }
 #endif
+
   return buffer[i];
 }
 
@@ -76,18 +84,20 @@ char ShortString::operator[](const uint8_t i) const {
 }
 
 bool ShortString::empty() const {
-  return buffer.front() == '\0';
+  return buffer[0] == '\0';
 }
 
 void ShortString::clear() {
-  buffer.front() = '\0';
+  buffer[0] = '\0';
 }
 
 void ShortString::append(const char c) {
   const uint8_t length{this->length()};
+
 #if defined(ENABLE_ASSERTIONS)
   assert(length + 1 < GMS_SSSIZE);
 #endif
+
   buffer[length] = c;
   buffer[length + 1] = '\0';
 }
@@ -95,9 +105,11 @@ void ShortString::append(const char c) {
 void ShortString::append(const char *s) {
   const uint8_t length{this->length()};
   const size_t s_length{std::strlen(s)};
+
 #if defined(ENABLE_ASSERTIONS)
   assert(length + s_length < GMS_SSSIZE);
 #endif
+
   std::memcpy(buffer.data() + length, s, s_length);
   buffer[length + s_length] = '\0';
 }
@@ -127,15 +139,18 @@ void ShortString::operator+=(const std::string &s) {
 }
 
 void ShortString::to_upper_case() {
-  for (uint8_t i{}; buffer.at(i) != '\0'; i++)
-    buffer[i] = static_cast<char>(utils::toupper(buffer[i]));
+  for (uint8_t i{}; buffer[i] != '\0'; i++) {
+    buffer[i] = utils::toupper(buffer[i]);
+  }
 }
 
 ShortString &ShortString::operator=(const std::string &s) {
   const size_t s_length{s.length()};
+
 #if defined(ENABLE_ASSERTIONS)
   assert(s_length < GMS_SSSIZE);
 #endif
+
   std::memcpy(buffer.data(), s.data(), s_length);
   buffer[s_length] = '\0';
   return *this;

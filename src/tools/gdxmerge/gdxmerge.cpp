@@ -23,12 +23,12 @@
  * SOFTWARE.
  */
 
-#include <cmath>
 #include <cstring>
 #include <iomanip>
 #include <iostream>
 #include <limits>
 #include <sstream>
+#include <utility>
 
 #include "gdlib/strutilx.hpp"
 #include "gdlib/utils.hpp"
@@ -52,8 +52,8 @@ GAMSSymbol::GAMSSymbol(const int ADim, const gdxSyType AType, const int ASubTyp)
     : SyDim(ADim), SySubTyp(ASubTyp), SyTyp(AType),
       SyData(std::make_unique<gdlib::gmsdata::TTblGamsData<double>>(ADim, DataTypSize.at(AType) * sizeof(double))) {}
 
-GDXFileEntry::GDXFileEntry(const std::string &AFileName, const std::string &AFileId, const std::string &AFileInfo)
-    : FFileName(AFileName), FFileId(AFileId), FFileInfo(AFileInfo) {}
+GDXFileEntry::GDXFileEntry(std::string AFileName, std::string AFileId, std::string AFileInfo)
+    : FFileName(std::move(AFileName)), FFileId(std::move(AFileId)), FFileInfo(std::move(AFileInfo)) {}
 
 template <typename T>
 FileList<T>::~FileList() {
@@ -62,8 +62,9 @@ FileList<T>::~FileList() {
 
 template <typename T>
 void FileList<T>::Clear() {
-  for (int i{}; i < this->GetCount(); i++)
+  for (int i{}; i < this->GetCount(); i++) {
     delete (*this)[i];
+  }
   gdlib::gmsobj::TXList<T>::Clear();
 }
 
@@ -104,14 +105,15 @@ SymbolList::~SymbolList() {
 // TODO: AS: The whole TX*List destruction and element deletion mechanism is not ideal now
 // and requires duplicated code (see FileList destructor and clear)
 void SymbolList::Clear() {
-  for (int i{}; i < FCount; i++)
+  for (int i{}; i < FCount; i++) {
     delete GetObject(i);
+  }
   TXHashedStringList::Clear();
 }
 
 void SymbolList::OpenOutput(const library::ShortString &AFileName, int &ErrNr) {
   gdxOpenWrite(PGXMerge, AFileName.data(), "gdxmerge", &ErrNr);
-  gdxStoreDomainSetsSet(PGXMerge, false);
+  gdxStoreDomainSetsSet(PGXMerge, 0);
 }
 
 int SymbolList::AddUEL(const library::ShortString &S) {
@@ -126,8 +128,9 @@ int SymbolList::AddSymbol(const std::string &AName, const int ADim, const gdxSyT
   };
 
   if ((!IncludeList.empty() && !is_in_list(IncludeList, AName)) ||
-      (!ExcludeList.empty() && is_in_list(ExcludeList, AName)))
+      (!ExcludeList.empty() && is_in_list(ExcludeList, AName))) {
     return -1;
+  }
 
   return TXHashedStringList::AddObject(AName.data(), AName.length(), new GAMSSymbol(ADim, AType, ASubTyp));
 }
@@ -168,7 +171,7 @@ void SymbolList::AddPGXFile(const int FNr, const ProcessPass Pass) {
   FileName = fileList->FileName(FNr);
   FileId = fileList->FileId(FNr);
 
-  std::cout << "Reading file: " << FileName << std::endl;
+  std::cout << "Reading file: " << FileName << '\n';
   gdxCreate(&PGX, ErrMsg.data(), ErrMsg.length());
   gdxOpenRead(PGX, FileName.data(), &ErrNr);
   if (ErrNr != 0) {
@@ -187,8 +190,9 @@ void SymbolList::AddPGXFile(const int FNr, const ProcessPass Pass) {
   for (N = 1; N <= NrSy; N++) {
     gdxSymbolInfo(PGX, N, SyName.data(), &Dim, &SyITyp);
     gdxSymbolInfoX(PGX, N, &DummyCount, &SySubTyp, SyText.data());
-    if (CheckError(Dim < GMS_MAX_INDEX_DIM, "Dimension too large"))
+    if (CheckError(Dim < GMS_MAX_INDEX_DIM, "Dimension too large")) {
       continue;
+    }
 
     SyTyp = gdxSyType(SyITyp);
     if (SyITyp == GMS_DT_ALIAS) {
@@ -200,36 +204,47 @@ void SymbolList::AddPGXFile(const int FNr, const ProcessPass Pass) {
     SyIndx = gdlib::gmsobj::TXHashedStringList<GAMSSymbol>::IndexOf(SyName.data());
     if (SyIndx < 0) {
       SyIndx = AddSymbol(SyName.data(), Dim + 1, SyTyp, SySubTyp);
-      if (SyIndx < 0)
+      if (SyIndx < 0) {
         continue;
+      }
     }
 
     SyObj = gdlib::gmsobj::TXHashedStringList<GAMSSymbol>::GetObject(SyIndx);
-    if (!SyObj->SyData)
+    if (!SyObj->SyData || SyObj->SySkip) {
       continue;
-    if (SyObj->SySkip)
-      continue;
+    }
 
     // 64 bit
     XCount = static_cast<int64_t>(DummyCount);
     Size = XCount * SyObj->SyDim;
-    if (SyTyp == dt_var || SyTyp == dt_equ)
+    if (SyTyp == dt_var || SyTyp == dt_equ) {
       RecLen = 4;
-    else
+    } else {
       RecLen = 1;
+    }
 
     Size = Size * RecLen;
 
     if (Pass == ProcessPass::RpScan || Pass == ProcessPass::RpDoAll) {
       SyObj->SySize += Size;
-      SyObj->SyMemory += XCount * (SyObj->SyDim * sizeof(int) + RecLen * sizeof(double));
-      if (CheckError(SyObj->SyData->GetCount() + XCount <= std::numeric_limits<int>::max(), "Element count for symbol > maxint")) {
+      SyObj->SyMemory +=
+          XCount *
+          static_cast<int64_t>(
+              (SyObj->SyDim * sizeof(int)) +
+              (RecLen * sizeof(double)));
+
+      if (CheckError(
+              SyObj->SyData->GetCount() + XCount <= std::numeric_limits<int>::max(),
+              "Element count for symbol > maxint")) {
         SyObj->SySkip = true;
         SyObj->SyData.reset();
         continue;
       }
+
 #if defined(OLD_MEMORY_CHECK)
-      if (CheckError(SyObj->SyMemory <= std::numeric_limits<int>::max(), "Symbol is too large")) {
+      if (CheckError(
+              SyObj->SyMemory <= std::numeric_limits<int>::max(),
+              "Symbol is too large")) {
         SyObj->SySkip = true;
         SyObj->SyData.reset();
         continue;
@@ -237,34 +252,32 @@ void SymbolList::AddPGXFile(const int FNr, const ProcessPass Pass) {
 #endif
     }
 
-    if (Pass == ProcessPass::RpScan)
+    if (Pass == ProcessPass::RpScan ||
+        (Pass == ProcessPass::RpSmall && SyObj->SySize >= SizeCutOff) ||
+        (Pass == ProcessPass::RpBig && SyObj->SySize < SizeCutOff) ||
+        CheckError(Dim + 1 == SyObj->SyDim, "Dimensions do not match") ||
+        CheckError(SyTyp == SyObj->SyTyp, "Types do not match") ||
+        ((SyTyp == dt_var || SyTyp == dt_equ) &&
+         CheckError(SySubTyp == SyObj->SySubTyp, "Var/Equ subtypes do not match"))) {
       continue;
+    }
 
-    if (Pass == ProcessPass::RpSmall && SyObj->SySize >= SizeCutOff)
-      continue;
-    if (Pass == ProcessPass::RpBig && SyObj->SySize < SizeCutOff)
-      continue;
-
-    if (CheckError(Dim + 1 == SyObj->SyDim, "Dimensions do not match"))
-      continue;
-    if (CheckError(SyTyp == SyObj->SyTyp, "Types do not match"))
-      continue;
-    if ((SyTyp == dt_var || SyTyp == dt_equ) && CheckError(SySubTyp == SyObj->SySubTyp, "Var/Equ subtypes do not match"))
-      continue;
-
-    if (SyObj->SyExplTxt.empty())
+    if (SyObj->SyExplTxt.empty()) {
       SyObj->SyExplTxt = SyText;
-    else if (!SyText.empty())
+    } else if (!SyText.empty()) {
       CheckError(SyObj->SyExplTxt == SyText, "Explanatory text is different");
+    }
 
     IndxI[0] = AddUEL(FileId);
     gdxDataReadStrStart(PGX, N, &NrRecs);
     while (gdxDataReadStr(PGX, IndxSPtrs, Vals, &FDim) != 0) {
-      if (Dim > 0)
-        for (D = FDim - 1; D < Dim; D++)
+      if (Dim > 0) {
+        for (D = FDim - 1; D < Dim; D++) {
           IndxI[D + 1] = AddUEL(library::ShortString{IndxSPtrs[D]});
+        }
+      }
       if (SyTyp == dt_set && Vals[GMS_VAL_LEVEL] != 0) {
-        gdxGetElemText(PGX, static_cast<int>(std::round(Vals[GMS_VAL_LEVEL])), Txt.data(), &INode);
+        gdxGetElemText(PGX, utils::round<int>(Vals[GMS_VAL_LEVEL]), Txt.data(), &INode);
         Vals[GMS_VAL_LEVEL] = StrPool->Add(Txt.data(), Txt.length());
       }
       SyObj->SyData->AddRecord(IndxI, Vals);
@@ -293,8 +306,9 @@ bool SymbolList::CollectBigOne(const int SyNr) {
   library::ShortString Txt, ErrMsg, FileName, FileId;
 
   SyObj = gdlib::gmsobj::TXHashedStringList<GAMSSymbol>::GetObject(SyNr);
-  if (!SyObj->SyData)
+  if (!SyObj->SyData) {
     return false;
+  }
 
   // Replaced '\r' with '\n' here:
   std::cout << "\nlooking for symbol "
@@ -320,10 +334,11 @@ bool SymbolList::CollectBigOne(const int SyNr) {
       IndxI[0] = AddUEL(FileId);
       gdxDataReadStrStart(PGX, N, &NrRecs);
       while (gdxDataReadStr(PGX, IndxSPtrs, Vals, &FDim) != 0) {
-        for (D = FDim - 1; D <= SyObj->SyDim; D++)
+        for (D = FDim - 1; D <= SyObj->SyDim; D++) {
           IndxI[D + 1] = AddUEL(library::ShortString{IndxSPtrs[D]});
+        }
         if (SyObj->SyTyp == dt_set && Vals[GMS_VAL_LEVEL] != 0) {
-          gdxGetElemText(PGX, static_cast<int>(std::round(Vals[GMS_VAL_LEVEL])), Txt.data(), &INode);
+          gdxGetElemText(PGX, utils::round<int>(Vals[GMS_VAL_LEVEL]), Txt.data(), &INode);
           Vals[GMS_VAL_LEVEL] = StrPool->Add(Txt.data(), Txt.length());
         }
         SyObj->SyData->AddRecord(IndxI, Vals);
@@ -352,10 +367,12 @@ bool SymbolList::FindGDXFiles(const std::string &Path) {
   BPath = gdlib::strutilx::ExtractFilePathEx(WPath);
   if (FindFirst(WPath, rtl::sysutils_p3::faAnyFile, Rec) == 0) {
     do {
-      if (Rec.Name == "." || Rec.Name == "..")
+      if (Rec.Name == "." || Rec.Name == "..") {
         continue;
+      }
+
       if (OutFile == BPath + Rec.Name) {
-        std::cout << "Cannot use " << OutFile << " as input file and output file, skipped it as input" << std::endl;
+        std::cout << "Cannot use " << OutFile << " as input file and output file, skipped it as input\n";
         Result = false;
         continue;
       }
@@ -365,7 +382,7 @@ bool SymbolList::FindGDXFiles(const std::string &Path) {
         NewName = "File_" + std::to_string(fileList->size() + 1);
         std::cout << "*** Filename cannot be used as a valid UEL\n"
                   << "    Existing name: " << ShortName << '\n'
-                  << "    Replaced with: " << NewName << std::endl;
+                  << "    Replaced with: " << NewName << '\n';
         ShortName = NewName;
       }
 
@@ -380,7 +397,7 @@ bool SymbolList::FindGDXFiles(const std::string &Path) {
     } while (FindNext(Rec) == 0);
     FindClose(Rec);
   } else {
-    std::cout << '"' << Path << "\" is no valid pattern for an existing input file name, skipped it as input" << std::endl;
+    std::cout << '"' << Path << "\" is no valid pattern for an existing input file name, skipped it as input\n";
     Result = false;
   }
 
@@ -395,22 +412,30 @@ void SymbolList::WritePGXFile(const int SyNr, const ProcessPass Pass) {
   library::ShortString Txt;
 
   SyObj = gdlib::gmsobj::TXHashedStringList<GAMSSymbol>::GetObject(SyNr);
-  if (!SyObj->SyData)
+  if (!SyObj->SyData ||
+      (Pass == ProcessPass::RpSmall && SyObj->SySize >= SizeCutOff)) {
     return;
-  if (Pass == ProcessPass::RpSmall && SyObj->SySize >= SizeCutOff)
-    return;
-
+  }
   SyObj->SyData->Sort();
-  gdxDataWriteRawStart(PGXMerge, gdlib::gmsobj::TXHashedStringList<GAMSSymbol>::GetString(SyNr), SyObj->SyExplTxt.data(), SyObj->SyDim, static_cast<int>(SyObj->SyTyp), SyObj->SySubTyp);
+
+  gdxDataWriteRawStart(
+      PGXMerge,
+      gdlib::gmsobj::TXHashedStringList<GAMSSymbol>::GetString(SyNr),
+      SyObj->SyExplTxt.data(),
+      SyObj->SyDim,
+      static_cast<int>(SyObj->SyTyp),
+      SyObj->SySubTyp);
+
   for (R = 0; R < SyObj->SyData->GetCount(); R++) {
     SyObj->SyData->GetRecord(R, IndxI, Vals);
     if (SyObj->SyTyp == dt_set && Vals[GMS_VAL_LEVEL] != 0) {
-      Txt = StrPool->GetString(static_cast<int>(std::round(Vals[GMS_VAL_LEVEL])));
+      Txt = StrPool->GetString(utils::round<int>(Vals[GMS_VAL_LEVEL]));
       gdxAddSetText(PGXMerge, Txt.data(), &INode);
       Vals[GMS_VAL_LEVEL] = INode;
     }
     gdxDataWriteRaw(PGXMerge, IndxI, Vals);
   }
+
   gdxDataWriteDone(PGXMerge);
   SyObj->SyData->Clear();
   SyObj->SyData.reset();
@@ -432,8 +457,9 @@ void SymbolList::WriteNameList() {
   do {
     SetName = BASE_NAME + std::to_string(N);
     gdxFindSymbol(PGXMerge, SetName.data(), &SyNr);
-    if (SyNr < 0)
+    if (SyNr < 0) {
       break;
+    }
     N++;
   } while (true);
 
@@ -441,7 +467,7 @@ void SymbolList::WriteNameList() {
   for (N = 0; N < fileList->size(); N++) {
     gdxAddSetText(PGXMerge, fileList->FileInfo(N).data(), &TextNr);
     AVals[GMS_VAL_LEVEL] = TextNr;
-    strcpy(AIndexPtrs[0], fileList->FileId(N).data());
+    std::strcpy(AIndexPtrs[0], fileList->FileId(N).data());
     gdxDataWriteStr(PGXMerge, const_cast<const char **>(AIndexPtrs), AVals);
   }
   gdxDataWriteDone(PGXMerge);
@@ -449,8 +475,9 @@ void SymbolList::WriteNameList() {
 
 void SymbolList::KeepNewAcronyms(const gdxHandle_t &PGX) {
   int NN{gdxAcronymNextNr(PGX, -1)};
-  if (NN <= NextAcroNr)
+  if (NN <= NextAcroNr) {
     return;
+  }
 
   int OrgIndx, NewIndx, AutoIndx, AIndx;
   library::ShortString AName, AText;
@@ -462,8 +489,9 @@ void SymbolList::KeepNewAcronyms(const gdxHandle_t &PGX) {
         // Should not happen
         for (int K{1}; K <= std::numeric_limits<int>::max(); K++) {
           AName = "Acronym_Auto_" + std::to_string(K);
-          if (FindAcronym(AName) < 0)
+          if (FindAcronym(AName) < 0) {
             break;
+          }
         }
         AText = "GDX file did not have a name for acronym";
       }
@@ -494,8 +522,11 @@ void SymbolList::ShareAcronyms(const gdxHandle_t &PGX) {
   for (int N{1}; N <= gdxAcronymCount(PGX); N++) {
     gdxAcronymGetInfo(PGX, N, AName.data(), AText.data(), &AIndx);
     NM = FindAcronym(AName);
-    if (NM <= 0)
+
+    if (NM <= 0) {
       continue;
+    }
+
     gdxAcronymGetInfo(PGXMerge, NM, ANameM.data(), ATextM.data(), &AIndxM);
     library::assertWithMessage(AIndxM > 0, "ShareAcronyms-1");
     gdxAcronymSetInfo(PGX, N, AName.data(), AText.data(), AIndxM);
@@ -507,8 +538,9 @@ int SymbolList::FindAcronym(const library::ShortString &Id) {
   int AIndx;
   for (int N{1}; N <= gdxAcronymCount(PGXMerge); N++) {
     gdxAcronymGetInfo(PGXMerge, N, AName.data(), AText.data(), &AIndx);
-    if (gdlib::strutilx::StrUEqual(Id.data(), AName.data()))
+    if (gdlib::strutilx::StrUEqual(Id.data(), AName.data())) {
       return N;
+    }
   }
   return {};
 }
@@ -608,10 +640,10 @@ bool GetParameters(const int argc, const char *argv[]) {
           Id = utils::trim(Id);
           if (!Id.empty()) {
             if (KW == static_cast<int>(KP::Id)) {
-              std::cout << "Include Id: " << Id << std::endl;
+              std::cout << "Include Id: " << Id << '\n';
               SyList->AddToIncludeList(utils::trim(Id));
             } else {
-              std::cout << "Exclude Id: " << Id << std::endl;
+              std::cout << "Exclude Id: " << Id << '\n';
               SyList->AddToExcludeList(utils::trim(Id));
             }
           }
@@ -622,20 +654,22 @@ bool GetParameters(const int argc, const char *argv[]) {
         DoBigSymbols = true;
         if (!KS.empty()) {
           utils::val(KS, X, K);
-          if (K == 0)
+          if (K == 0) {
             SizeCutOff = X;
+          }
         }
         break;
 
       case KP::Strict:
-        if (gdlib::strutilx::StrUEqual(KS, "true"))
+        if (gdlib::strutilx::StrUEqual(KS, "true")) {
           StrictMode = true;
+        }
         break;
 
       case KP::Output:
-        if (OutFile.empty())
+        if (OutFile.empty()) {
           OutFile = KS;
-        else {
+        } else {
           library::printErrorMessage("*** Error: Only one output file can be specified");
           Result = false;
         }
@@ -644,32 +678,33 @@ bool GetParameters(const int argc, const char *argv[]) {
       default:
         FilePatterns->Add(KS.data(), KS.length());
         // SyList->FindGDXFiles( KS );
-        break;
       }
     } while (ParNr < CmdParams->GetParamCount());
   }
 
-  if (OutFile.empty())
+  if (OutFile.empty()) {
     OutFile = "merged.gdx";
-  else if (gdlib::strutilx::ExtractFileExtEx(OutFile).empty())
+  } else if (gdlib::strutilx::ExtractFileExtEx(OutFile).empty()) {
     OutFile = gdlib::strutilx::ChangeFileExtEx(OutFile, ".gdx");
+  }
 
   return Result;
 }
 
 void Usage(const library::AuditLine &auditLine) {
-  std::cout << "gdxmerge: Merge GDX files\n"
-            << auditLine.getAuditLine() << "\n\n"
-            << "Usage:\n"
-            << "   gdxmerge filepat1 filepat2 ... filepatn\n"
-            << "     Optional parameters:\n"
-            << "          id=ident1, ident2: Merge specified IDs only\n"
-            << "          exclude=ident1, ident2: Do not merge specified IDs\n"
-            << "          big=<integer>    : Size indicator for a large symbol\n"
-            << "          output=filename  : Output file; merged.gdx by default\n"
-            << "          strict=true/false: Terminate on failure, e.g. missing input files\n"
-            << "Filepat represents a filename or a file pattern.\n"
-            << "The form: @filename will process parameters from that file" << std::endl;
+  std::cout
+      << "gdxmerge: Merge GDX files\n"
+      << auditLine.getAuditLine()
+      << "\n\nUsage:\n"
+         "   gdxmerge filepat1 filepat2 ... filepatn\n"
+         "     Optional parameters:\n"
+         "          id=ident1, ident2: Merge specified IDs only\n"
+         "          exclude=ident1, ident2: Do not merge specified IDs\n"
+         "          big=<integer>    : Size indicator for a large symbol\n"
+         "          output=filename  : Output file; merged.gdx by default\n"
+         "          strict=true/false: Terminate on failure, e.g. missing input files\n"
+         "Filepat represents a filename or a file pattern.\n"
+         "The form: @filename will process parameters from that file\n";
 }
 
 int main(const int argc, const char *argv[]) {
@@ -678,7 +713,7 @@ int main(const int argc, const char *argv[]) {
 
   library::AuditLine auditLine{"GDXMERGE"};
   if (argc > 1 && gdlib::strutilx::StrUEqual(argv[1], "AUDIT")) {
-    std::cout << auditLine.getAuditLine() << std::endl;
+    std::cout << auditLine.getAuditLine() << '\n';
     return {};
   }
 
@@ -687,7 +722,7 @@ int main(const int argc, const char *argv[]) {
     return {};
   }
 
-  if (!gdxGetReady(Msg.data(), Msg.length())) {
+  if (gdxGetReady(Msg.data(), Msg.length()) == 0) {
     library::printErrorMessage("*** Error: Unable to load gdx library, message:\n" + Msg);
     return 1;
   }
@@ -704,18 +739,19 @@ int main(const int argc, const char *argv[]) {
     if (StrictMode) {
       library::printErrorMessage("*** Error  : Output file \"" + OutFile + "\" already exists (strict mode)");
       return 1;
-    } else
-      rtl::sysutils_p3::DeleteFileFromDisk(OutFile);
+    }
+
+    rtl::sysutils_p3::DeleteFileFromDisk(OutFile);
   }
 
   if (!SyList->IsIncludeListEmpty() && !SyList->IsExcludeListEmpty()) {
     // TODO: Use four stars here instead of the usual three?
-    library::printErrorMessage("**** The options \"ID\" and \"Exclude\" are mutual exclusive");
+    library::printErrorMessage(R"(**** The options "ID" and "Exclude" are mutual exclusive)");
     return 1;
   }
 
-  SyList->OpenOutput(OutFile, ErrNr);
-  std::cout << "Output file: " << OutFile << std::endl;
+  gdxmerge::SymbolList::OpenOutput(OutFile, ErrNr);
+  std::cout << "Output file: " << OutFile << '\n';
   if (ErrNr != 0) {
     library::printErrorMessage("*** Error  : Cannot write to output file, Error Nr = " + std::to_string(ErrNr));
     gdxErrorStr(PGXMerge, ErrNr, Msg.data());
@@ -723,33 +759,41 @@ int main(const int argc, const char *argv[]) {
     return 1;
   }
 
-  for (N = 0; N < FilePatterns->GetCount(); N++)
+  for (N = 0; N < FilePatterns->GetCount(); N++) {
     if (!SyList->FindGDXFiles(FilePatterns->GetConst(N)) && StrictMode) {
       library::printErrorMessage("*** Error  : Issue with file name \"" + std::string{FilePatterns->GetConst(N)} + "\" (strict mode)");
       return 1;
     }
+  }
   FilePatterns->Clear();
 
   InputFilesRead = 0;
   if (!DoBigSymbols) {
-    for (N = 0; N < SyList->GetFileListSize(); N++)
+    for (N = 0; N < SyList->GetFileListSize(); N++) {
       SyList->AddPGXFile(N, ProcessPass::RpDoAll);
+    }
 
-    for (N = 0; N < SyList->size(); N++)
+    for (N = 0; N < SyList->size(); N++) {
       SyList->WritePGXFile(N, ProcessPass::RpDoAll);
+    }
   } else {
-    for (N = 0; N < SyList->GetFileListSize(); N++)
+    for (N = 0; N < SyList->GetFileListSize(); N++) {
       SyList->AddPGXFile(N, ProcessPass::RpScan);
+    }
 
-    for (N = 0; N < SyList->GetFileListSize(); N++)
+    for (N = 0; N < SyList->GetFileListSize(); N++) {
       SyList->AddPGXFile(N, ProcessPass::RpSmall);
+    }
 
-    for (N = 0; N < SyList->size(); N++)
+    for (N = 0; N < SyList->size(); N++) {
       SyList->WritePGXFile(N, ProcessPass::RpSmall);
+    }
 
-    for (N = 0; N < SyList->size(); N++)
-      if (SyList->CollectBigOne(N))
+    for (N = 0; N < SyList->size(); N++) {
+      if (SyList->CollectBigOne(N)) {
         SyList->WritePGXFile(N, ProcessPass::RpBig);
+      }
+    }
   }
 
   SyList->WriteNameList();
@@ -757,10 +801,11 @@ int main(const int argc, const char *argv[]) {
   gdxClose(PGXMerge);
   gdxFree(&PGXMerge);
 
-  std::cout << std::endl;
+  std::cout << '\n';
 
-  if (SyList->GetFErrorCount() > 0)
-    std::cout << "Number of errors reported = " << SyList->GetFErrorCount() << std::endl;
+  if (SyList->GetFErrorCount() > 0) {
+    std::cout << "Number of errors reported = " << SyList->GetFErrorCount() << '\n';
+  }
 
   SyList->Clear();
   // UnloadGDXLibrary();
@@ -769,10 +814,12 @@ int main(const int argc, const char *argv[]) {
     if (StrictMode) {
       library::printErrorMessage("*** Error  : No valid input files specified (strict mode)");
       return 1;
-    } else
-      std::cout << "No valid input files specified" << std::endl;
-  } else
-    std::cout << "Merge complete, " << InputFilesRead << " input files merged" << std::endl;
+    }
+
+    std::cout << "No valid input files specified\n";
+  } else {
+    std::cout << "Merge complete, " << InputFilesRead << " input files merged\n";
+  }
 
   return {};
 }

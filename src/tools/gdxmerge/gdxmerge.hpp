@@ -1,5 +1,4 @@
-#ifndef GDX_GDXMERGE_H
-#define GDX_GDXMERGE_H
+#pragma once
 
 #include <array>
 #include <cstdint>
@@ -45,7 +44,7 @@ struct GAMSSymbol {
 struct GDXFileEntry {
   std::string FFileName, FFileId, FFileInfo;
 
-  GDXFileEntry(const std::string &AFileName, const std::string &AFileId, const std::string &AFileInfo);
+  GDXFileEntry(std::string AFileName, std::string AFileId, std::string AFileInfo);
 };
 
 template <typename T>
@@ -79,7 +78,7 @@ public:
   void WriteNameList();
   void KeepNewAcronyms(const gdxHandle_t &PGX);
   void ShareAcronyms(const gdxHandle_t &PGX);
-  int FindAcronym(const library::ShortString &Id);
+  static int FindAcronym(const library::ShortString &Id);
 
   int GetFErrorCount() const;
   int GetFileListSize() const;
@@ -99,5 +98,3 @@ void Usage(const library::AuditLine &auditLine);
 int main(int argc, const char *argv[]);
 
 } // namespace gdxmerge
-
-#endif // GDX_GDXMERGE_H
