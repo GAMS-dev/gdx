@@ -23,6 +23,7 @@
  * SOFTWARE.
  */
 
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <cstring>
@@ -152,17 +153,20 @@ void DataLineMapping::Insert(const int Dimension, const int TupleIndex, const in
 std::string StripExt(const std::string &fln) {
   std::string result{fln};
   std::string ext{gdlib::strutilx::ExtractFileExtEx(fln)};
-  if (!ext.empty())
+  if (!ext.empty()) {
     return result.erase(result.length() - ext.length(), ext.length());
+  }
   return result;
 }
 
 std::string DQuotedStr(const std::string &s) {
   // Workaround for p2c bug
   std::string qs{"\""}, result{s};
-  for (i = result.length() - 1; i >= 0; i--)
-    if (result.at(i) == '"')
+  for (i = result.length() - 1; i >= 0; i--) {
+    if (result.at(i) == '"') {
       qs.insert(i, result);
+    }
+  }
   return "\"" + result + "\"";
 }
 
@@ -199,8 +203,9 @@ void ShortHelp(const library::AuditLine &auditLine) {
 }
 
 void WriteDataLine() {
-  for (int i{1}; i <= MaxSyDim + 2; i++)
+  for (int i{1}; i <= MaxSyDim + 2; i++) {
     f << DataLine.at(i) << ',';
+  }
   // f << std::endl;
 }
 
@@ -211,8 +216,9 @@ void GetSpecialValues(const gdxHandle_t &PGX) {
 
 bool IsASpecialValue(const double v, library::ShortString &MappedValue, bool &IsAString) {
   gdxSpecValue spv{gdxSpecValue(v)};
-  if (spv == sv_normal)
+  if (spv == sv_normal) {
     return false;
+  }
   MappedValue = SpecialValueMapping.at(spv);
   IsAString = SpecialValueIsString.at(spv);
   return true;
@@ -222,19 +228,21 @@ void WriteValue(std::ofstream &f, double v) {
   library::ShortString MappedValue;
   bool IsAString;
   if (IsASpecialValue(v, MappedValue, IsAString)) {
-    if (IsAString)
+    if (IsAString) {
       f << '"' << MappedValue << '"';
-    else
+    } else {
       f << MappedValue;
-  } else
+    }
+  } else {
     f << gdlib::strutilx::DblToStr(v);
+  }
 }
 
 std::string WritePV(char sepchar) {
-  if (options.ValueDim == 2)
+  if (options.ValueDim == 2) {
     return "PV" + std::string{sepchar} + "DV";
-  else
-    return "PV";
+  }
+  return "PV";
 }
 
 std::string FormIndices(const gdxUelIndex_t &x, int n) {
@@ -254,23 +262,28 @@ void CheckLiterals() {
 }
 
 bool CheckLiteralFilter(const gdxUelIndex_t &Indices, const int N) {
-  if (NumLiteral == 0)
+  if (NumLiteral == 0) {
     return true;
+  }
   for (int k{1}; k <= N; k++) {
-    if (LiteralFilter.at(k) == -1)
+    if (LiteralFilter.at(k) == -1) {
       continue;
-    if (Indices[k] != LiteralFilter.at(k))
+    }
+    if (Indices[k] != LiteralFilter.at(k)) {
       return false;
+    }
   }
   return true;
 }
 
 double SpecialValueCheck(const double d) {
   gdxSpecValue xsv{gdxSpecValue(static_cast<int>(d))};
-  if (xsv == sv_normal)
+  if (xsv == sv_normal) {
     return d;
-  if (SpecialValueIsZero.at(xsv))
+  }
+  if (SpecialValueIsZero.at(xsv)) {
     return {};
+  }
   return d;
 }
 
@@ -289,10 +302,11 @@ int main(const int argc, const char *argv[]) {
   NumErr = 0;
 
   std::string help;
-  if (ParamCount == 0)
+  if (ParamCount == 0) {
     help = "-H";
-  else
+  } else {
     help = gdlib::strutilx::UpperCase(ParamStr[1]);
+  }
 
   if (help == "--HELP") {
     ShortHelp(auditLine);
@@ -336,8 +350,7 @@ int main(const int argc, const char *argv[]) {
       gdxSymbolInfo(PGX, n, SyName.data(), &xf, &iSyType);
       SyType = gdxSyType(iSyType);
 
-      if (SyDim > MaxSyDim)
-        MaxSyDim = SyDim;
+      MaxSyDim = std::max(MaxSyDim, SyDim);
 
       gdxSymbolInfoX(PGX, n, &ElemCount, &iDummy, SyText.data());
 
@@ -349,10 +362,11 @@ int main(const int argc, const char *argv[]) {
                 << std::setw(12 - SyName.length()) << ' '
                 << SyText << std::endl;
 
-      if (SyType == dt_var || SyType == dt_equ)
+      if (SyType == dt_var || SyType == dt_equ) {
         Cnt1 += MaxSuff * ElemCount;
-      else
+      } else {
         Cnt1 += ElemCount;
+      }
       Cnt += ElemCount;
     }
 
@@ -368,8 +382,9 @@ int main(const int argc, const char *argv[]) {
 
     DataLine.at(1) = '"' + gdlib::strutilx::ExtractFileNameEx(FnGdx) + '"';
     DataLine.at(2) = "\"Name\"";
-    for (i = 1; i <= MaxSyDim; i++)
+    for (i = 1; i <= MaxSyDim; i++) {
       DataLine.at(i + 2) = "\"Index " + std::to_string(i) + '"';
+    }
     WriteDataLine();
     f << "\"Value\",\"Text\"" << std::endl;
 
@@ -379,22 +394,24 @@ int main(const int argc, const char *argv[]) {
       gdxSymbolInfoX(PGX, SyNr, &ElemCount, &iDummy, SyText.data());
 
       // TODO: Check whether this is necessary
-      for (i = 3; SyNr <= MaxSyDim + 2; i++)
+      for (i = 3; SyNr <= MaxSyDim + 2; i++) {
         DataLine.at(i).clear();
+      }
 
       switch (SyType) {
       case dt_set:
         DataLine.at(2) = '"' + SyName + '"';
         gdxDataReadStrStart(PGX, SyNr, &NrRecs);
         while (gdxDataReadStr(PGX, ElementsPtrs, Values, &First) != 0) {
-          for (i = First; i <= SyDim; i++)
+          for (i = First; i <= SyDim; i++) {
             DataLine.at(i + 2) = '"' + std::string{Elements[i]} + '"';
+          }
           WriteDataLine();
           nn = static_cast<int>(std::round(Values[GMS_VAL_LEVEL]));
           f << nn;
-          if (nn == 0)
+          if (nn == 0) {
             f << std::endl;
-          else {
+          } else {
             gdxGetElemText(PGX, static_cast<int>(std::round(Values[GMS_VAL_LEVEL])), NodeStr.data(), &NodeNr);
             f << ",\"" << NodeStr << '"' << std::endl;
           }
@@ -405,16 +422,19 @@ int main(const int argc, const char *argv[]) {
         DataLine.at(2) = '"' + SyName + '"';
         gdxDataReadStrStart(PGX, SyNr, &NrRecs);
         while (gdxDataReadStr(PGX, ElementsPtrs, Values, &First) != 0) {
-          for (i = First; i <= SyDim; i++)
+          for (i = First; i <= SyDim; i++) {
             DataLine.at(i + 2) = '"' + std::string{Elements[i]} + '"';
+          }
           WriteDataLine();
           if (IsASpecialValue(Values[GMS_VAL_LEVEL], MappedValue, IsAString)) {
-            if (IsAString)
+            if (IsAString) {
               f << '"' << MappedValue << '"' << std::endl;
-            else
+            } else {
               f << MappedValue << std::endl;
-          } else
+            }
+          } else {
             f << gdlib::strutilx::DblToStr(Values[GMS_VAL_LEVEL]) << std::endl;
+          }
         }
         break;
 
@@ -422,18 +442,21 @@ int main(const int argc, const char *argv[]) {
       case dt_equ:
         gdxDataReadStrStart(PGX, SyNr, &NrRecs);
         while (gdxDataReadStr(PGX, ElementsPtrs, Values, &First) != 0) {
-          for (i = First; i <= SyDim; i++)
+          for (i = First; i <= SyDim; i++) {
             DataLine.at(i + 2) = '"' + std::string{Elements[i]} + '"';
+          }
           for (i = 1; i <= MaxSuff; i++) {
             DataLine.at(2) = '"' + SyName + '.' + NameSuff.at(i) + '"';
             WriteDataLine();
             if (IsASpecialValue(Values[i - 1], MappedValue, IsAString)) {
-              if (IsAString)
+              if (IsAString) {
                 f << '"' << MappedValue << '"' << std::endl;
-              else
+              } else {
                 f << MappedValue << std::endl;
-            } else
+              }
+            } else {
               f << gdlib::strutilx::DblToStr(Values[i - 1]) << std::endl;
+            }
           }
         }
         break;
@@ -474,10 +497,11 @@ int main(const int argc, const char *argv[]) {
   }
 
   // Empty strings are different for VEDA and CSV files
-  if (VedaLine)
+  if (VedaLine) {
     Filler = "\"-\"";
-  else
+  } else {
     Filler.clear();
+  }
 
   LoadVdd(FnVdd);
   if (strcmp(ParamStr[4], "") != 0) {
@@ -525,7 +549,7 @@ int main(const int argc, const char *argv[]) {
 
     case dt_par:
       // Apparently gary wants primal/dual pairs also for parameters
-      if (!(GamsSuff.at(i) == 0 || GamsSuff.at(i) == 5)) {
+      if (GamsSuff.at(i) != 0 && GamsSuff.at(i) != 5) {
         ReportError("Suffix not allowed for GAMS symbol " + GamsName.at(i));
         continue;
       }
@@ -579,8 +603,8 @@ int main(const int argc, const char *argv[]) {
     //    continue;
     // }
 
-    if ((ExpandMap.at(i) == false && SyDim != k) ||
-        (ExpandMap.at(i) == true && SyDim != k && !options.RelaxDimensionAll)) {
+    if ((!static_cast<bool>(ExpandMap.at(i)) && SyDim != k) ||
+        (static_cast<bool>(ExpandMap.at(i)) && SyDim != k && !options.RelaxDimensionAll)) {
       ReportError("Dimension mismatch: Dim(" + GamsText.at(i) + ")=" + std::to_string(SyDim) + "  Dim in [DimensionText]=" + std::to_string(k));
       continue;
     }
@@ -593,20 +617,23 @@ int main(const int argc, const char *argv[]) {
       s = dimensionStore.TextList(i, j);
       DimNo = dimensionStore.GetDimensionS(s);
 
-      if (DimNo == Parent)
+      if (DimNo == Parent) {
         continue;
-      if (DimensionNumber == -1)
+      }
+      if (DimensionNumber == -1) {
         DimensionNumber = DimNo;
+      }
       if (DimNo != DimensionNumber) {
         ReportError("Record " + SyName + " in [DimensionText(all)] section points to different tabs");
         continue;
       }
 
-      for (nn = 1; nn <= k - 1; nn++)
+      for (nn = 1; nn <= k - 1; nn++) {
         if (dimensionStore.TextList(i, nn) == dimensionStore.TextList(i, k)) {
           ReportError("Duplicate index for " + SyName + " in [DimensionText(all)] section");
           break;
         }
+      }
     }
 
     if (DimensionNumber == -1) {
@@ -617,16 +644,18 @@ int main(const int argc, const char *argv[]) {
     TextDim.at(i) = DimensionNumber;
   }
 
-  if (NumErr > 0)
+  if (NumErr > 0) {
     return 1;
+  }
 
   // Finally we can dump the veda data
 
   if (options.format == Format::FormatCSV) {
     FnVedaH = gdlib::strutilx::ChangeFileExtEx(RunId + "_vdheader", ".csv");
     f.open(FnVedaH);
-  } else
+  } else {
     f.open(FnVeda);
+  }
 
   if (!f.is_open()) {
     ReportError("Could not open file: " + FnVeda);
@@ -642,16 +671,18 @@ int main(const int argc, const char *argv[]) {
     WriteHeader(f, "VEDAFlavor", VEDAFlavor);
 
     s.clear();
-    for (i = 1; i < NumDimension; i++)
+    for (i = 1; i < NumDimension; i++) {
       s += dimensionStore.GetTabName(i) + ';';
+    }
     s += WritePV(';');
     WriteHeader(f, "Dimensions", s);
 
     if (Parent != -1) {
       s.clear();
       for (i = 1; i <= NumChildren; i++) {
-        if (i > 1)
+        if (i > 1) {
           s += ", ";
+        }
         s += dimensionStore.GetTabName(Children.at(i)) + ": " +
              dimensionStore.GetTabName(Parent);
       }
@@ -660,24 +691,29 @@ int main(const int argc, const char *argv[]) {
 
     Skip = true;
     s.clear();
-    for (i = 1; i < NumDimension; i++)
-      if (!options.SetsAllowedFlag || options.SetsAllowed.at(i))
+    for (i = 1; i < NumDimension; i++) {
+      if (!options.SetsAllowedFlag || options.SetsAllowed.at(i)) {
         // if( i != RunPos || i != AtrPos )
         if (i != AtrPos) {
-          if (Skip)
+          if (Skip) {
             Skip = false;
-          else
+          } else {
             s += ';';
+          }
           s += dimensionStore.GetTabName(i);
         }
+      }
+    }
     WriteHeader(f, "SetsAllowed", s);
 
     s.clear();
-    for (i = 1; i <= NumDimension; i++)
+    for (i = 1; i <= NumDimension; i++) {
       s += dimensionStore.GetTabName(i) + ":63;";
+    }
     s += "PV:20";
-    if (options.ValueDim == 2)
+    if (options.ValueDim == 2) {
       s += ";DV:20";
+    }
     WriteHeader(f, "FieldSize", s);
 
     // if( AtrPos > 0 )
@@ -691,15 +727,18 @@ int main(const int argc, const char *argv[]) {
     WriteHeader(f, "FieldSeparator", ",");
     WriteHeader(f, "TextDelim", "\"");
 
-    if (options.format == Format::FormatVeda)
+    if (options.format == Format::FormatVeda) {
       f << std::endl;
+    }
   } else {
     // csv headers
-    for (i = 1; i <= NumDimension; i++)
+    for (i = 1; i <= NumDimension; i++) {
       f << '"' << dimensionStore.GetTabName(i) << "\",";
+    }
     f << "\"PV\"";
-    if (options.ValueDim == 2)
+    if (options.ValueDim == 2) {
       f << ",\"DV\"";
+    }
     f << std::endl;
   }
 
@@ -715,8 +754,9 @@ int main(const int argc, const char *argv[]) {
   }
 
   // Read all UEL names (strings) in array
-  for (i = 1; i <= NrUel; i++)
+  for (i = 1; i <= NrUel; i++) {
     gdxUMUelGet(PGX, i, Uels.at(i).data(), &j);
+  }
 
   // Check literals: must be uel
   CheckLiterals();
@@ -734,38 +774,44 @@ int main(const int argc, const char *argv[]) {
     gdxSymbolInfo(PGX, SyNr, SyName.data(), &SyDim, &iSyType);
     SyType = gdxSyType(iSyType);
 
-    for (k = 1; k < NumDimension; k++)
+    for (k = 1; k < NumDimension; k++) {
       DataLine.at(k) = Filler;
-    if (GamsSuff.at(i) == 0)
+    }
+    if (GamsSuff.at(i) == 0) {
       j = 1;
-    else
+    } else {
       j = GamsSuff.at(i);
+    }
 
     DoSuppressZero = SuppressZero.IndexOf(AtrName.at(i).data()) != -1;
 
     // DataLine.at( RunPos ) = '"' + RunId + '"';
-    if (AtrPos > 0)
+    if (AtrPos > 0) {
       DataLine.at(AtrPos) = '"' + AtrName.at(i) + '"';
+    }
 
-    for (k = 1; k <= GMS_MAX_INDEX_DIM; k++)
+    for (k = 1; k <= GMS_MAX_INDEX_DIM; k++) {
       LiteralFilter.at(k) = -1;
+    }
 
     // Prepare for mapping
     dataLineMapping.Clear();
 
     for (k = 1; k <= SyDim; k++) {
       h = dimensionStore.EntryList(i, k);
-      if (h > 0)
+      if (h > 0) {
         // TODO: Check -h
         LiteralFilter.at(k) = LiteralUel.at(-h);
-      else
+      } else {
         dataLineMapping.Insert(dimensionStore.GetDimensionI(h), dimensionStore.GetTupleIndex(h), k);
+      }
     }
 
     gdxDataReadRawStart(PGX, SyNr, &NrRecs);
     while (gdxDataReadRaw(PGX, Indices, Values, &First) != 0) {
-      if (CheckLiteralFilter(Indices, SyDim))
+      if (CheckLiteralFilter(Indices, SyDim)) {
         continue;
+      }
 
       if (DoSuppressZero) {
         xx1 = 0;
@@ -781,8 +827,9 @@ int main(const int argc, const char *argv[]) {
 
         case 5:
           xx1 = SpecialValueCheck(Values[GMS_VAL_LEVEL]);
-          if (options.ValueDim == 2 && (SyType == dt_equ || SyType == dt_var))
+          if (options.ValueDim == 2 && (SyType == dt_equ || SyType == dt_var)) {
             xx2 = SpecialValueCheck(Values[GMS_VAL_MARGINAL]);
+          }
           break;
 
         default:
@@ -791,8 +838,9 @@ int main(const int argc, const char *argv[]) {
         }
       }
 
-      if (xx1 == 0 && xx2 == 0)
+      if (xx1 == 0 && xx2 == 0) {
         continue;
+      }
     }
   }
 

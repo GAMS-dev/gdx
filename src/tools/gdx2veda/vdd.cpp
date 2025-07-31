@@ -45,8 +45,9 @@ bool SubsetList::AddSubset(const int i, const int k) {
     // list.clear();
     dimension = i;
     assigned = true;
-  } else if (i != dimension)
+  } else if (i != dimension) {
     return false;
+  }
   list.Add(k);
   return true;
 }
