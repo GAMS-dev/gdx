@@ -1,5 +1,4 @@
-#ifndef GDX_GDX2VEDA_H
-#define GDX_GDX2VEDA_H
+#pragma once
 
 #include <fstream>
 #include <string>
@@ -97,5 +96,3 @@ double SpecialValueCheck(double d); // 1388
 int main(int argc, const char *argv[]);
 
 } // namespace gdx2veda
-
-#endif // GDX_GDX2VEDA_H

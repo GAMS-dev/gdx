@@ -1,5 +1,4 @@
-#ifndef GDX_VDD_H
-#define GDX_VDD_H
+#pragma once
 
 #include <cstdint>
 #include <fstream>
@@ -243,5 +242,3 @@ void DumpVdd(const std::ofstream &f);
 void ReportError(const std::string &msg);
 
 } // namespace gdx2veda
-
-#endif // GDX_VDD_H

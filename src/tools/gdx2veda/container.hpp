@@ -1,5 +1,4 @@
-#ifndef GDX_CONTAINER_H
-#define GDX_CONTAINER_H
+#pragma once
 
 #include <stdexcept>
 #include <utility>
@@ -86,5 +85,3 @@ void Container<T>::emplace_back(const T &element) {
 }
 
 } // namespace library
-
-#endif // GDX_CONTAINER_H
