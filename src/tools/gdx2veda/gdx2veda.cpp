@@ -183,23 +183,18 @@ void WriteHeader(std::ofstream &f, const std::string &key, const std::string &va
 }
 
 void ShortHelp(const library::AuditLine &auditLine) {
-  std::cout << '\n'
-            << auditLine.getAuditLine() << "\n\n"
-            << ">gdx2veda gdx vdd [run]\n"
-            << '\n'
-            << "   gdx  GAMS GDX file\n"
-            << "   vdd  VEDA Data Definition file\n"
-            << "   run  VEDA Run identifier (optional)\n"
-            << '\n'
-            << "The VEDA data file name and run identifier are either taken from the gdx file name\n"
-            << "or specified with the run name. Use \"token with blanks\" if needed.\n"
-            << '\n'
-            << ">gdx2veda mygdx    //  will dump the gdx symbols\n"
-            << ">gdx2veda          //  prints this message\n"
-            << ">gdx2veda --help   //  prints more detailed help message\n"
-            << '\n'
-            << "Add .csv to the run name to write in csv format\n"
-            << std::endl;
+  std::cout
+      << auditLine.getAuditLine()
+      << "\n\n> gdx2veda gdx vdd [run]\n\n"
+         "   gdx  GAMS GDX file\n"
+         "   vdd  VEDA Data Definition file\n"
+         "   run  VEDA Run identifier (optional)\n\n"
+         "The VEDA data file name and run identifier are either taken from the gdx file name\n"
+         "or specified with the run name. Use \"token with blanks\" if needed.\n\n"
+         "> gdx2veda mygdx    //  will dump the gdx symbols\n"
+         "> gdx2veda          //  prints this message\n"
+         "> gdx2veda --help   //  prints more detailed help message\n\n"
+         "Add .csv to the run name to write in csv format\n";
 }
 
 void WriteDataLine() {
