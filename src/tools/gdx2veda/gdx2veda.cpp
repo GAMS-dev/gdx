@@ -500,7 +500,7 @@ int main(const int argc, const char *argv[]) {
   }
 
   LoadVdd(FnVdd);
-  if (strcmp(ParamStr[4], "") != 0) {
+  if (std::strcmp(ParamStr[4], "") != 0) {
     f.open(ParamStr[4]);
     if (!f.is_open()) {
       ReportError("Could not open dump file: " + std::string{ParamStr[4]});
