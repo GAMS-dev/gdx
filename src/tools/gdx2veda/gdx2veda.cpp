@@ -305,7 +305,8 @@ int main(const int argc, const char *argv[]) {
 
   if (help == "--HELP") {
     ShortHelp(auditLine);
-    // VddHelp();
+    std::cout << "\n\n";
+    VddHelp();
     return 0;
   }
 
