@@ -333,7 +333,7 @@ void DumpVdd(const std::ofstream &f) {
 
 void ReportError(const std::string &msg) {
   NumErr++;
-  std::cout << "*** " << msg << std::endl;
+  std::cout << "*** " << msg << '\n';
 }
 
 } // namespace gdx2veda

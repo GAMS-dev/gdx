@@ -173,11 +173,11 @@ std::string DQuotedStr(const std::string &s) {
 void WriteHeader(std::ofstream &f, const std::string &key, const std::string &value) {
   switch (options.format) {
   case Format::FormatCSV:
-    f << DQuotedStr(key) << ',' << DQuotedStr(value) << std::endl;
+    f << DQuotedStr(key) << ',' << DQuotedStr(value) << '\n';
     break;
 
   case Format::FormatVeda:
-    f << '*' << std::setw(17) << key << "- " << value << std::endl;
+    f << '*' << std::setw(17) << key << "- " << value << '\n';
     break;
   }
 }
@@ -201,7 +201,7 @@ void WriteDataLine() {
   for (int i{1}; i <= MaxSyDim + 2; i++) {
     f << DataLine.at(i) << ',';
   }
-  // f << std::endl;
+  // f << '\n';
 }
 
 void GetSpecialValues(const gdxHandle_t &PGX) {
@@ -288,7 +288,7 @@ int main(const int argc, const char *argv[]) {
 
   library::AuditLine auditLine{"GMS2VEDA"};
   if (argc > 1 && gdlib::strutilx::StrUEqual(ParamStr[1], "AUDIT")) {
-    std::cout << auditLine.getAuditLine() << std::endl;
+    std::cout << auditLine.getAuditLine() << '\n';
     return 0;
   }
 
@@ -334,12 +334,12 @@ int main(const int argc, const char *argv[]) {
 
   GetSpecialValues(PGX);
   gdxSystemInfo(PGX, &NrSy, &NrUel);
-  std::cout << "--- GDX File : Symbols=" << NrSy << " UELs=" << NrUel << std::endl;
+  std::cout << "--- GDX File : Symbols=" << NrSy << " UELs=" << NrUel << '\n';
 
   if (ParamCount == 1) {
     FnVeda = gdlib::strutilx::ChangeFileExtEx(FnGdx, ".csv");
     std::cout << "\nContent of GDX " << FnGdx << " dump written to " << FnVeda << '\n'
-              << "\nNum Typ Dim Count  Name" << std::endl;
+              << "\nNum Typ Dim Count  Name\n";
 
     for (n = 1; n <= NrSy; n++) {
       int xf;
@@ -356,7 +356,7 @@ int main(const int argc, const char *argv[]) {
                 << std::setw(6) << ElemCount
                 << "  " << SyName
                 << std::setw(12 - SyName.length()) << ' '
-                << SyText << std::endl;
+                << SyText << '\n';
 
       if (SyType == dt_var || SyType == dt_equ) {
         Cnt1 += MaxSuff * ElemCount;
@@ -367,7 +367,7 @@ int main(const int argc, const char *argv[]) {
     }
 
     std::cout << std::setw(17) << Cnt << "  GDX record count\n"
-              << std::setw(17) << Cnt1 + 1 << "  CSV record count (including header)" << std::endl;
+              << std::setw(17) << Cnt1 + 1 << "  CSV record count (including header)\n";
 
     f.open(FnVeda);
     if (!f.is_open()) {
@@ -382,7 +382,7 @@ int main(const int argc, const char *argv[]) {
       DataLine.at(i + 2) = "\"Index " + std::to_string(i) + '"';
     }
     WriteDataLine();
-    f << "\"Value\",\"Text\"" << std::endl;
+    f << "\"Value\",\"Text\"\n";
 
     for (SyNr = 1; SyNr <= NrSy; SyNr++) {
       gdxSymbolInfo(PGX, SyNr, SyName.data(), &SyDim, &iSyType);
@@ -406,10 +406,10 @@ int main(const int argc, const char *argv[]) {
           nn = static_cast<int>(std::round(Values[GMS_VAL_LEVEL]));
           f << nn;
           if (nn == 0) {
-            f << std::endl;
+            f << '\n';
           } else {
             gdxGetElemText(PGX, static_cast<int>(std::round(Values[GMS_VAL_LEVEL])), NodeStr.data(), &NodeNr);
-            f << ",\"" << NodeStr << '"' << std::endl;
+            f << ",\"" << NodeStr << "\"\n";
           }
         }
         break;
@@ -424,12 +424,12 @@ int main(const int argc, const char *argv[]) {
           WriteDataLine();
           if (IsASpecialValue(Values[GMS_VAL_LEVEL], MappedValue, IsAString)) {
             if (IsAString) {
-              f << '"' << MappedValue << '"' << std::endl;
+              f << '"' << MappedValue << "\"\n";
             } else {
-              f << MappedValue << std::endl;
+              f << MappedValue << '\n';
             }
           } else {
-            f << gdlib::strutilx::DblToStr(Values[GMS_VAL_LEVEL]) << std::endl;
+            f << gdlib::strutilx::DblToStr(Values[GMS_VAL_LEVEL]) << '\n';
           }
         }
         break;
@@ -446,12 +446,12 @@ int main(const int argc, const char *argv[]) {
             WriteDataLine();
             if (IsASpecialValue(Values[i - 1], MappedValue, IsAString)) {
               if (IsAString) {
-                f << '"' << MappedValue << '"' << std::endl;
+                f << '"' << MappedValue << "\"\n";
               } else {
-                f << MappedValue << std::endl;
+                f << MappedValue << '\n';
               }
             } else {
-              f << gdlib::strutilx::DblToStr(Values[i - 1]) << std::endl;
+              f << gdlib::strutilx::DblToStr(Values[i - 1]) << '\n';
             }
           }
         }
@@ -514,7 +514,7 @@ int main(const int argc, const char *argv[]) {
   std::cout << "--- VEDA Cube: Dimensions=" << NumDimension
             << " Entries=" << NumDataEntry
             << "' Text=" << NumText
-            << " SubSets=" << NumSubset << std::endl;
+            << " SubSets=" << NumSubset << '\n';
 
   // Match gdx and cube
   Cnt = 0;
@@ -566,7 +566,7 @@ int main(const int argc, const char *argv[]) {
     Cnt += ElemCount;
   }
 
-  std::cout << "--- VEDA Cube: DataRecords=" << Cnt << std::endl;
+  std::cout << "--- VEDA Cube: DataRecords=" << Cnt << '\n';
 
   for (i = 1; i <= NumText; i++) {
     gdxFindSymbol(PGX, GamsText.at(i).data(), &SyNr);
@@ -661,7 +661,7 @@ int main(const int argc, const char *argv[]) {
 
   if (VedaLine) {
     // bveda headers
-    // f << "*ImportID         - " << dimensionStore.GetTabName( RunPos ) << ':' << RunId << std::endl;
+    // f << "*ImportID         - " << dimensionStore.GetTabName( RunPos ) << ':' << RunId << '\n';
     WriteHeader(f, "GDX2VEDAversion", BuildVersion);
     WriteHeader(f, "ImportID", "Scenario:" + RunId);
     WriteHeader(f, "VEDAFlavor", VEDAFlavor);
@@ -712,10 +712,12 @@ int main(const int argc, const char *argv[]) {
     }
     WriteHeader(f, "FieldSize", s);
 
-    // if( AtrPos > 0 )
-    //    f << "*UnitsID          - " << dimensionStore.GetTabName( AtrPos ) << std::endl;
-    // else
-    //    f << "*UnitsID          - Attributes is missing" << std::endl;
+    // if (AtrPos > 0) {
+    //   f << "*UnitsID          - " << dimensionStore.GetTabName(AtrPos) << '\n';
+    // } else {
+
+    //   f << "*UnitsID          - Attributes is missing\n";
+    // }
 
     WriteHeader(f, "NotIndexed", WritePV(';'));
     WriteHeader(f, "ValueDim", WritePV(';'));
@@ -724,7 +726,7 @@ int main(const int argc, const char *argv[]) {
     WriteHeader(f, "TextDelim", "\"");
 
     if (options.format == Format::FormatVeda) {
-      f << std::endl;
+      f << '\n';
     }
   } else {
     // csv headers
@@ -735,7 +737,7 @@ int main(const int argc, const char *argv[]) {
     if (options.ValueDim == 2) {
       f << ",\"DV\"";
     }
-    f << std::endl;
+    f << '\n';
   }
 
   if (options.format == Format::FormatCSV) {
