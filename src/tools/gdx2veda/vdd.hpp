@@ -12,7 +12,7 @@
 
 namespace gdx2veda {
 
-using Bool = uint8_t;
+using Bool = std::uint8_t;
 
 // Cube data definitions
 
@@ -82,7 +82,7 @@ extern library::Container<int> NextSubset;
 // Next set in chain
 extern library::Container<int> NextSet;
 
-enum class Subset : uint8_t {
+enum class Subset : std::uint8_t {
   NoParent,
   ParentIsIndex1,
   ParentIsIndex2
@@ -214,7 +214,7 @@ extern std::map<gdxSpecValue, std::string> SpecialValueMapping;
 extern std::map<gdxSpecValue, bool> SpecialValueIsString;
 extern std::map<gdxSpecValue, bool> SpecialValueIsZero;
 
-enum class Format : uint8_t {
+enum class Format : std::uint8_t {
   FormatVeda,
   FormatCSV
 };
