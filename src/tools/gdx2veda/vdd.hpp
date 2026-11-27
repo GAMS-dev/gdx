@@ -1,25 +1,53 @@
+/**
+ * GAMS - General Algebraic Modeling System C++ API
+ *
+ * Copyright (c) 2017-2026 GAMS Software GmbH <support@gams.com>
+ * Copyright (c) 2017-2026 GAMS Development Corp. <support@gams.com>
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+// Translation of vdd.pas: the parser for VEDA data definition (.vdd) files
+// and the data structures it fills.
+
 #pragma once
 
+#include <array>
 #include <cstdint>
-#include <fstream>
-#include <map>
+#include <ostream>
 #include <string>
+#include <vector>
 
-#include "container.hpp"
-#include "gdlib/gmsdata.hpp"
 #include "gdlib/strhash.hpp"
-#include "library/short_string.hpp"
+#include "one_based_array.hpp"
+
+// Global constants
+#include "generated/gclgms.h"
 
 namespace gdx2veda {
-
-using Bool = std::uint8_t;
 
 // Cube data definitions
 
 // Errors during loading
 extern int NumErr;
-// Veda Data base name
-extern library::ShortString VEDAFlavor;
+// VEDA data base name
+extern std::string VEDAFlavor;
 
 // Max gams dimension
 constexpr int MaxGamsDim{10};
@@ -27,25 +55,21 @@ constexpr int MaxGamsDim{10};
 constexpr int MaxSuff{5};
 
 // .LM is new: write both level and marginal
-const library::Container<std::string>
-    NameSuff{{"l", "m", "lo", "up", "lm"}};
+inline const OneBasedArray<std::string, MaxSuff> NameSuff{"l", "m", "lo", "up", "lm"};
 
 // Max cube dimensions
 constexpr int MaxDimension{50};
 // Number of dimensions
 extern int NumDimension;
-
-// Position of the runname
-// extern int RunPos;
 // Position of the attributes
 extern int AtrPos;
+inline const std::string AtrDimension{"Attribute"};
 
-// const std::string RunDimension { "Scenario" };
-const std::string AtrDimension{"Attribute"};
-
-// EK: The following arrays are now inside the DimensionStore class
-// extern library::Container<std::string> NameDimension;
-// extern library::Container<std::string> DummyDimension;
+// Dimension store
+// ---------------
+// Strings are stored in a hash table (TXStrHashList from gdlib) for easy
+// searching. For iterating over the dimension store there are some arrays
+// with integer lists which point into the hash object.
 
 // Max number of tuples
 constexpr int MaxTuple{20};
@@ -56,125 +80,78 @@ constexpr int MaxText{200};
 // Max subsets to extract text
 constexpr int MaxSubset{200};
 
-extern int NumDataEntry;
-
-extern library::Container<std::string> AtrName;
-extern library::Container<library::ShortString> GamsName;
-extern library::Container<int> GamsSuff;
-extern library::Container<int> GamsDim;
-
-// List of attributes whose records have to be skipped if zero
-extern gdlib::strhash::TXStrHashList<std::nullptr_t> SuppressZero;
-
-extern int NumText;
-
-extern library::Container<library::ShortString> GamsText;
-extern library::Container<int> DummyText;
-extern library::Container<Bool> ExpandMap;
-
-// Number of subset definitions (0..MaxSubset)
-extern int NumSubset;
-
-extern library::Container<int> DimSubset;
-extern library::Container<library::ShortString> subset;
-extern library::Container<std::string> GamsSubset;
-extern library::Container<int> NextSubset;
-// Next set in chain
-extern library::Container<int> NextSet;
-
-enum class Subset : std::uint8_t {
-  NoParent,
-  ParentIsIndex1,
-  ParentIsIndex2
-};
-
-extern library::Container<Subset> ParentOfSubset;
-
-// -1 or 1..NumDimension
-extern int Parent;
-extern library::Container<int> Children;
-extern int NumChildren;
-
-struct ParentChildSet {
-  library::ShortString GamsSetName;
-  // Dimension numbers
-  int Index1{}, Index2{}, child{};
-};
-
-extern library::Container<ParentChildSet> ParentDimensionText;
-extern int NumParentDimensionTextSets;
-
-constexpr int MaxLiteral{100};
-
-extern library::Container<library::ShortString> LiteralPool;
-extern library::Container<int> LiteralUel;
-extern int NumLiteral;
-
 class SubsetList {
   int dimension{};
-  gdlib::gmsdata::TXIntList list{};
+  std::vector<int> list;
   bool assigned{};
 
 public:
   bool AddSubset(int i, int k);
-  int GetCount();
-  int GetSubset(int i);
+  [[nodiscard]] int GetCount() const;
+  [[nodiscard]] int GetSubset(int i) const;
 };
 
 class DimensionStore {
-  gdlib::strhash::TXStrHashList<std::nullptr_t> StringStore{};
-  library::Container<int> NameDimension{MaxDimension};
-  library::Container<gdlib::gmsdata::TXIntList> DummyDimension{MaxDimension};
-  library::Container<gdlib::gmsdata::TXIntList> EntryMap{MaxDataEntry};
-  library::Container<gdlib::gmsdata::TXIntList> TextMap{MaxText};
-  library::Container<SubsetList> subsetList{MaxSubset};
+  // String pool, case insensitive. The object of each string packs its
+  // dimension number (high 16 bits) and tuple member number (low 16 bits).
+  gdlib::strhash::TXStrHashList<int> StringStore;
+  // Numbers of long dimension names
+  OneBasedArray<int, MaxDimension> NameDimension;
+  // Numbers of tuple members
+  OneBasedArray<std::vector<int>, MaxDimension> DummyDimension;
+  // Tuple members in each data entry
+  OneBasedArray<std::vector<int>, MaxDataEntry> EntryMap;
+  OneBasedArray<std::vector<int>, MaxText> TextMap;
+  OneBasedArray<SubsetList, MaxSubset> subsetList;
 
-  // Add new name to the stringstore. Also store its associated
+  // Add new name to the string store. Also store its associated
   // dimension number (1..MaxDimension) and the tuple member (1..MaxTuple)
-  int AddName(const library::ShortString &s, int dim, int tuple);
+  int AddName(const std::string &s, int dim, int tuple);
 
 public:
+  DimensionStore();
+
   // Returns true if name is used already
   // global comparison in hash object (case insensitive)
-  bool NameIsUsed(const library::ShortString &s);
+  bool NameIsUsed(const std::string &s);
 
   // Returns false if name is used already
   // else a new dimension name is added
-  bool AddNewTab(const library::ShortString &s, int dimension);
+  bool AddNewTab(const std::string &s, int dimension);
 
   // Returns false if name is used already
   // else a new tuple member name is added to the dimension
-  bool AddNewTupleIndex(const library::ShortString &s, int dimension);
+  bool AddNewTupleIndex(const std::string &s, int dimension);
 
   // 0 if not found
-  int GetDimensionS(const library::ShortString &s);
+  int GetDimensionS(const std::string &s);
 
   // Id but for number
-  int GetDimensionI(int h);
+  [[nodiscard]] int GetDimensionI(int h) const;
 
   // i=1..NumDimension
-  library::ShortString GetTabName(int i);
+  [[nodiscard]] std::string GetTabName(int i) const;
 
   // Size of tuple in dimension i
   // 1 : normal one dimensional thing
-  int GetNumTuple(int i);
+  [[nodiscard]] int GetNumTuple(int i) const;
 
   // i=1..NumDimension
-  // j=1..getNumTuple(i)
-  library::ShortString GetTuple(int i, int j);
+  // j=1..GetNumTuple(i)
+  [[nodiscard]] std::string GetTuple(int i, int j) const;
 
   // i=1..NumDimension
-  // j=1..getNumTuple(i)
-  int GetTupleI(int i, int j);
+  // j=1..GetNumTuple(i)
+  [[nodiscard]] int GetTupleI(int i, int j) const;
 
   // Get hash for string s
-  int GetHash(const library::ShortString &s);
+  int GetHash(const std::string &s);
 
   // i = hash
-  library::ShortString GetName(int i);
+  [[nodiscard]] std::string GetName(int i) const;
 
   // Get k-th hash for entry e
-  int EntryList(int e, int k);
+  [[nodiscard]] int EntryList(int e, int k) const;
 
   // Add k-th hash for entry e
   // true : success
@@ -185,34 +162,140 @@ public:
   bool AddTextList(int t, int k, int j);
 
   // Returns the number of tuple members for DimensionText list
-  int TextListLength(int t);
+  [[nodiscard]] int TextListLength(int t) const;
 
   // Return a tuple member of a DimensionText list
-  library::ShortString TextList(int t, int k);
+  [[nodiscard]] std::string TextList(int t, int k) const;
 
   // Return number of tuple members for dimension i
-  int DimensionListLength(int t);
+  [[nodiscard]] int DimensionListLength(int i) const;
 
   // Return j-th tuple member for dimension i
-  library::ShortString DimensionList(int i, int j);
+  [[nodiscard]] std::string DimensionList(int i, int j) const;
 
   // Return tuple member index for string stored in position h
-  int GetTupleIndex(int h);
+  [[nodiscard]] int GetTupleIndex(int h) const;
 
-  // Add tuplemember to a subset in dimension i
-  bool AddSubset(int subset, int i, const library::ShortString &s);
+  // Add tuple member to a subset in dimension i
+  bool AddSubset(int subset, int i, const std::string &s);
 
   // Get number of tuple members for subset
-  int GetSubsetTuples(int subset);
+  [[nodiscard]] int GetSubsetTuples(int subset) const;
 
-  int GetSubset(int subset, int i);
+  [[nodiscard]] int GetSubset(int subset, int i) const;
 };
+
+extern int NumDataEntry;
+extern OneBasedArray<std::string, MaxDataEntry> AtrName, GamsName;
+// 1:.L, 2:.M, 3:.LO, 4:.UP, 5:.LM
+extern OneBasedArray<int, MaxDataEntry> GamsSuff;
+extern OneBasedArray<int, MaxDataEntry> GamsDim;
+// List of attributes whose records have to be skipped if zero
+extern gdlib::strhash::TXStrHashList<std::nullptr_t> SuppressZero;
+
+extern int NumText;
+extern OneBasedArray<std::string, MaxText> GamsText;
+extern OneBasedArray<bool, MaxText> ExpandMap;
+
+// WHAT IS THE DIFFERENCE BETWEEN NEXTSET AND NEXTSUBSET?
+// ------------------------------------------------------
+// The subsets are entered as:
+//    [SubSets]
+//    subsetid  gamsset  tabid
+//
+// For tuples we have:
+//    [SubSets]
+//    subsetid  gamsset  tuple_element1 tuple_element2
+//
+// We assume the tuple elements are for the same dimension (tab).
+//
+// The array DimSubset[1..NumDimension] points to the start of a linked list.
+// The array NextSet[i] points to the next set in the linked list. There may
+// be several subset lines with the same subsetid and the same dimension. This
+// is taken care of by another list called NextSubset.
+//
+// To walk this list we do:
+//    n = DimSubset[i];
+//    while (n > 0) {
+//       // Subset[n] is the subsetid
+//       k = n;
+//       while (k > 0) {
+//          // this is a complete subset with
+//          //    i: dimension
+//          //    n: subsetid
+//          //    k: subset definition number
+//          k = NextSubset[k];
+//       }
+//       n = NextSet[n];
+//    }
+//
+// For parent sets we use:
+//    [ParentSubSets]
+//    subsetname gams2dname parentname childname    (*)
+//    or
+//    subsetname gams2dname childname parentname    (**)
+//
+// So in addition we need to store for a subset:
+//    ParentOfSubset[k] = NoParent       <-> normal case
+//                        ParentIsIndex1 <-> case (*)
+//                        ParentIsIndex2 <-> case (**)
+
+// Number of subset definitions (0..MaxSubset)
+extern int NumSubset;
+// Start of chain
+extern OneBasedArray<int, MaxDimension> DimSubset;
+extern OneBasedArray<std::string, MaxSubset> Subset;
+extern OneBasedArray<std::string, MaxSubset> GamsSubset;
+extern OneBasedArray<int, MaxSubset> NextSubset;
+// Next set in chain
+extern OneBasedArray<int, MaxSubset> NextSet;
+
+enum class SubsetType : std::uint8_t {
+  NoParent,
+  ParentIsIndex1,
+  ParentIsIndex2
+};
+
+extern OneBasedArray<SubsetType, MaxSubset> ParentOfSubset;
+
+// -1 or 1..NumDimension
+extern int Parent;
+extern OneBasedArray<int, MaxDimension> Children;
+extern int NumChildren;
+
+// [ParentDimensionTextAll]
+struct ParentChildSet {
+  std::string GamsSetName;
+  // Dimension numbers
+  int Index1{}, Index2{};
+  // Dimension number
+  int Child{};
+};
+
+extern OneBasedArray<ParentChildSet, MaxDimension> ParentDimensionText;
+extern int NumParentDimensionTextSets;
+
+constexpr int MaxLiteral{100};
+extern OneBasedArray<std::string, MaxLiteral> LiteralPool;
+extern OneBasedArray<int, MaxLiteral> LiteralUel;
+extern int NumLiteral;
+
+void VddHelp();
+void LoadVdd(const std::string &fn);
+void DumpVdd(std::ostream &f);
+void ReportError(const std::string &msg);
+
+// Pascal short strings hold at most 255 characters. The Delphi code silently
+// truncates longer strings wherever it assigns them to a short string, so the
+// translation truncates in the same places.
+std::string ShortString(const std::string &s);
 
 extern DimensionStore dimensionStore;
 
-extern std::map<gdxSpecValue, std::string> SpecialValueMapping;
-extern std::map<gdxSpecValue, bool> SpecialValueIsString;
-extern std::map<gdxSpecValue, bool> SpecialValueIsZero;
+// Indexed by gdxSpecValue (sv_valund..sv_acronym)
+extern std::array<std::string, GMS_SVIDX_MAX> SpecialValueMapping;
+extern std::array<bool, GMS_SVIDX_MAX> SpecialValueIsString;
+extern std::array<bool, GMS_SVIDX_MAX> SpecialValueIsZero;
 
 enum class Format : std::uint8_t {
   FormatVeda,
@@ -220,25 +303,15 @@ enum class Format : std::uint8_t {
 };
 
 struct Options {
-  std::string TupleSeparator;
+  std::string TupleSeparator{"."};
   bool ShowAllSeparators{}, RelaxDimensionAll{};
-  int ValueDim{};
+  int ValueDim{1};
   bool SetsAllowedFlag{};
-  library::Container<Bool> SetsAllowed;
+  OneBasedArray<bool, MaxDimension> SetsAllowed;
   std::string ScenarioSet;
-  Format format;
+  Format format{Format::FormatVeda};
 };
 
 extern Options options;
-
-extern std::ofstream f;
-extern int NumLine, NumToken, rc;
-extern std::string Token, OrigLine, Line, ExpandedLine;
-extern char CharTab;
-
-void VddHelp();
-void LoadVdd(const std::string &fn);
-void DumpVdd(const std::ofstream &f);
-void ReportError(const std::string &msg);
 
 } // namespace gdx2veda
