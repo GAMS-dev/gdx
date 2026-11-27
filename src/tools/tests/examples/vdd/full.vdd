@@ -1,0 +1,53 @@
+* All regular sections of a VEDA data definition file
+
+[DataBaseName]
+TestVeda
+
+[Dimensions]
+Attribute  a
+Region     r
+Process    p
+Commodity  c
+Period     t
+TimeSlice  s d
+Year       y
+Other
+
+[DataEntries]
+* veda_attribute gams_name dimensions
+CAP          cap      r p t
+"ACT level"  act.l    r p t
+ACT.M        act.m    r p t
+ACT.LO       act.lo   r p t
+ACT.UP       act.up   Region Process Period
+ACT.LM       act.lm   r p t
+BAL          bal.m    r c t
+FLOW         flow     r p c TimeSlice
+FLOW_NORTH   flow     /north/ p c s d
+FLOW_ELC     flow     r p /elc/ s d
+COST         cost     p
+RATE         rate
+GROWTH       growth   r y
+FOSSIL       fossil   p
+Z            z.l
+SD           sd       s d
+
+[DimensionText]
+p   p
+sd  TimeSlice
+attr a
+
+[DimensionTextAll]
+c c
+r r
+notext Other
+y Year
+
+[SubSets]
+fossil  fossil  p
+renew   renew   Process
+summer  summer  s
+fossil  cost    p
+summer  sd      TimeSlice
+costs   cost    Process
+milestone milestone Year

@@ -1,0 +1,2 @@
+*** Could not open GDX: nosuch.gdx
+*** Msg: No such file or directory: "nosuch.gdx"

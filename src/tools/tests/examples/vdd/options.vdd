@@ -1,0 +1,49 @@
+* Options and special values
+[DataBaseName]
+"Options test"
+
+[SpecialValues]
+EPS    "eps value"
+INF    INF
+MINF   -1e31
+NA     ""
+UNDEF  0
+
+[Dimensions]
+Attribute  a
+Region     r
+Process    p
+Commodity  c
+Period     t
+TimeSlice  s d
+
+[Options]
+TupleSeparator "-"
+ShowAllSeparators
+ValueDim 2
+SetsAllowed Region TimeSlice Attribute
+Not-0 CAP ACT.LM bal
+RelaxDimensionAll
+Scenario scenario
+
+[DataEntries]
+CAP     cap     r p t
+ACT.LM  act.lm  r p t
+ACT.L   act.l   r p t
+ACT.M   act.m   r p t
+BAL     bal.lm  r c t
+COSTLM  cost.lm p
+FLOW    flow    r p c /summer/ d
+SD      sd      s d
+
+[DimensionTextAll]
+sd  s
+summer s d
+
+[DimensionText]
+p  p
+c  c
+
+[SubSets]
+summer  summer  s
+days    sd      s d

@@ -1,0 +1,55 @@
+* Dimensions  = 5
+* DataEntries = 11
+* TextEntries = 4
+* SubSets     = 4
+* Attribute   = 1
+* Errors      = 17
+
+[Dimensions]
+
+   Attribute                    "a"
+   Region                       "r"
+   Region                      "rr"
+   Process                      "p"             "p2"
+   Period                       "t"
+
+[DataEntries]
+
+   "CAP"            cap              "r"  "p"  "t"
+   "MISSING"        nosuch           "r"
+   "WRONGDIM"       cost             "r"  "p"
+   "BADSUFF"        act              "r"  "p"  "t"
+   "NOSUFF"         act              "r"  "p"  "t"
+   "SETSUFF"        fossil.l         "p"
+   "PARSUFF"        cost.m           "p"
+   "DUP"            cap              "r"  "t"
+   "UNKNOWN"        cap              "r"  "p"
+   "unmatched quote"                
+   ""                              
+
+[ParentDimension]
+
+
+[DimensionText]
+
+   nosuch         "r" 
+   cap            "r" 
+   p              "r" "p" 
+   growth         "r" 
+
+[DimensionTextAll]
+
+
+[ParentDimensionTextAll]
+
+
+[SubSets]
+
+
+[ParentSubSets]
+
+
+[Options]
+TupleSeparator "."
+
+

@@ -1,0 +1,6 @@
+--- GDX File : Symbols=26 UELs=142
+*** SetsAllowed: Tab Region is not found
+--- VEDA Cube: Dimensions=6 Entries=8 Text=4 SubSets=0
+--- VEDA Cube: DataRecords=29
+*** Record rp in [DimensionText(all)] section points to different tabs
+*** Record pc in [DimensionText(all)] section points to different tabs

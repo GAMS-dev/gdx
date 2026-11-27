@@ -15,6 +15,7 @@ class OutputPaths:
     gdxdump: Path
     gdxdiff: Path
     gdxmerge: Path
+    gdx2veda: Path
 
 
 @dataclass(frozen=True)
@@ -39,12 +40,13 @@ DIRECTORY_PATHS = DirectoryPaths(
         gdxdump=TESTS_DIRECTORY_PATH / "output" / "gdxdump",
         gdxdiff=TESTS_DIRECTORY_PATH / "output" / "gdxdiff",
         gdxmerge=TESTS_DIRECTORY_PATH / "output" / "gdxmerge",
+        gdx2veda=TESTS_DIRECTORY_PATH / "output" / "gdx2veda",
     ),
     results=TESTS_DIRECTORY_PATH / "results",
 )
 
 
-type ExecutableName = Literal["gdxdump", "gdxdiff", "gdxmerge"]
+type ExecutableName = Literal["gdxdump", "gdxdiff", "gdxmerge", "gdx2veda"]
 
 
 def get_executable_path(executable_name: ExecutableName) -> Path:
@@ -79,6 +81,7 @@ def get_executable_path(executable_name: ExecutableName) -> Path:
 def run_executable(
     executable_name: ExecutableName,
     command: list[str | Path],
+    working_directory: Path | None = None,
 ) -> subprocess.CompletedProcess[str]:
     executable_path = get_executable_path(executable_name)
     command_as_strings: list[str] = [
@@ -89,6 +92,7 @@ def run_executable(
         [str(executable_path), *command_as_strings],
         capture_output=True,
         text=True,
+        cwd=working_directory,
     )
 
 

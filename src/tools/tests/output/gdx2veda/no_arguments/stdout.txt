@@ -1,0 +1,19 @@
+
+GMS2VEDA         54.7.0 8b4e16d1 Nov 9, 2026           DAC arm 64bit/macOS    
+
+
+>gdx2veda gdx vdd [run]
+
+   gdx  GAMS GDX file
+   vdd  VEDA Data Definition file
+   run  VEDA Run identifier (optional)
+
+The VEDA data file name and run identifier are either taken from the gdx file name
+or specified with the run name. Use "token with blanks" if needed.
+
+>gdx2veda mygdx    //  will dump the gdx symbols
+>gdx2veda          //  prints this message
+>gdx2veda --help   //  prints more detailed help message
+
+Add .csv to the run name to write in csv format
+
