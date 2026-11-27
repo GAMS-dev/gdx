@@ -21,6 +21,7 @@ Checks: >
   -hicpp-no-array-decay,
   -cert-err33-c,
   -cert-err58-cpp,
+  -bugprone-throwing-static-initialization,
   -llvmlibc-*,
   -fuchsia-*,
   -altera-*,
@@ -90,3 +91,7 @@ CheckOptions:
   #=== Macros ===#
   - { key: readability-identifier-naming.MacroDefinitionCase,     value: UPPER_CASE }
   - { key: readability-identifier-naming.MacroArgumentCase,       value: UPPER_CASE }
+
+  #=== Bounds-checked containers ===#
+  # OneBasedArray::operator[] checks its bounds like at()
+  - { key: cppcoreguidelines-pro-bounds-avoid-unchecked-container-access.ExcludeClasses, value: '::std::map;::std::unordered_map;::std::flat_map;::gdx2veda::OneBasedArray' }

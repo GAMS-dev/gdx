@@ -82,7 +82,7 @@ std::array<std::string, GMS_SVIDX_MAX> SpecialValueMapping{
     "-1e30",      // sv_valmin
     "0",          // sv_valeps
     "",           // sv_normal
-    ""            // sv_acronym
+    "",           // sv_acronym
 };
 std::array<bool, GMS_SVIDX_MAX> SpecialValueIsString{};
 std::array<bool, GMS_SVIDX_MAX> SpecialValueIsZero{false, false, false, false, true, false, false};
@@ -96,6 +96,28 @@ std::string ShortString(const std::string &s) {
 
 namespace {
 
+std::ifstream f;
+int NumLine{}, NumToken{};
+std::string Token, OrigLine, Line, ExpandedLine;
+constexpr char CharTab{'\t'};
+
+enum class Section : std::uint8_t {
+  NoSection,
+  DataBaseName,
+  Dimensions,
+  DataEntries,
+  DimensionText,
+  DimensionTextAll,
+  SubSets,
+  SpecialValues,
+  ParentDimension,
+  ParentDimensionTextAll,
+  ParentSubSets,
+  OptionSection,
+};
+
+} // namespace
+
 // Delphi's String[63]
 std::string String63(const std::string &s) {
   constexpr std::size_t maxLength{63};
@@ -107,12 +129,15 @@ std::string Trim(const std::string &s) {
   const auto isBlankOrControl = [](const char c) {
     return static_cast<unsigned char>(c) <= ' ';
   };
-  const auto first{std::find_if_not(s.begin(), s.end(), isBlankOrControl)};
-  if (first == s.end()) {
-    return {};
+  std::size_t first{};
+  while (first < s.length() && isBlankOrControl(s.at(first))) {
+    first++;
   }
-  const auto last{std::find_if_not(s.rbegin(), s.rend(), isBlankOrControl).base()};
-  return {first, last};
+  std::size_t last{s.length()};
+  while (last > first && isBlankOrControl(s.at(last - 1))) {
+    last--;
+  }
+  return s.substr(first, last - first);
 }
 
 // Delphi's Copy(s, index, MaxInt) with a 1-based index
@@ -128,17 +153,13 @@ std::size_t Pos(const char c, const std::string &s) {
 
 // Delphi's Write(' ':width): pads to the width, but writes at least one blank
 std::string Blanks(const int width) {
-  return std::string(static_cast<std::size_t>(std::max(width, 1)), ' ');
+  std::string blanks(static_cast<std::size_t>(std::max(width, 1)), ' ');
+  return blanks;
 }
 
 int Length(const std::string &s) {
   return static_cast<int>(s.length());
 }
-
-std::ifstream f;
-int NumLine{}, NumToken{};
-std::string Token, OrigLine, Line, ExpandedLine;
-constexpr char CharTab{'\t'};
 
 std::string Liner() {
   return " in line " + std::to_string(NumLine) + ": " + OrigLine;
@@ -380,23 +401,6 @@ std::string CleanLiteral(std::string s) {
   }
   return s;
 }
-
-enum class Section : std::uint8_t {
-  NoSection,
-  DataBaseName,
-  Dimensions,
-  DataEntries,
-  DimensionText,
-  DimensionTextAll,
-  SubSets,
-  SpecialValues,
-  ParentDimension,
-  ParentDimensionTextAll,
-  ParentSubSets,
-  OptionSection
-};
-
-} // namespace
 
 bool SubsetList::AddSubset(const int i, const int k) {
   if (!assigned) {

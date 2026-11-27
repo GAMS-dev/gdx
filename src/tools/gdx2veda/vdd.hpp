@@ -253,7 +253,7 @@ extern OneBasedArray<int, MaxSubset> NextSet;
 enum class SubsetType : std::uint8_t {
   NoParent,
   ParentIsIndex1,
-  ParentIsIndex2
+  ParentIsIndex2,
 };
 
 extern OneBasedArray<SubsetType, MaxSubset> ParentOfSubset;
@@ -299,7 +299,7 @@ extern std::array<bool, GMS_SVIDX_MAX> SpecialValueIsZero;
 
 enum class Format : std::uint8_t {
   FormatVeda,
-  FormatCSV
+  FormatCSV,
 };
 
 struct Options {

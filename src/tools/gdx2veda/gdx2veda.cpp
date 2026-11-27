@@ -36,6 +36,7 @@
 #include <iomanip>
 #include <iostream>
 #include <numeric>
+#include <string_view>
 
 #include "gdlib/strutilx.hpp"
 #include "gdlib/utils.hpp"
@@ -87,10 +88,20 @@ Tuple IndexMapping;
 gdxSVals_t SpecialValues{};
 OneBasedArray<int, GMS_MAX_INDEX_DIM> LiteralFilter;
 
+} // namespace
+
 // Pascal's Round rounds halfway cases to even, like std::nearbyint with the
 // default rounding mode
 int Round(const double v) {
   return static_cast<int>(std::nearbyint(v));
+}
+
+// The string in quotes, as a Pascal short string
+std::string Quoted(const std::string &s, const char quote) {
+  std::string result{quote};
+  result += s;
+  result += quote;
+  return ShortString(result);
 }
 
 std::string StripExt(const std::string &fln) {
@@ -377,7 +388,12 @@ void WriteScenario(std::ostream &stream, const std::string &scenarioSet) {
     if (utils::sameText(Elements[0], runIdx)) {
       // Found, get explanatory text
       const std::string nodeStr{GetElemText(Round(Values[GMS_VAL_LEVEL]), NodeNr)};
-      stream << ShortString("\"Scenario\",\"-\",\"" + runIdx + "\",\"" + nodeStr + '"') << '\n';
+      std::string record{R"("Scenario","-",")"};
+      record += runIdx;
+      record += R"(",")";
+      record += nodeStr;
+      record += '"';
+      stream << ShortString(record) << '\n';
       return;
     }
   }
@@ -407,7 +423,7 @@ bool OpenFile(std::ofstream &stream, const std::string &fileName, const std::str
   return true;
 }
 
-std::string DataText(const int type) {
+std::string_view DataText(const int type) {
   switch (type) {
   case dt_set:
     return "Set ";
@@ -547,8 +563,6 @@ int DumpGdx() {
   return 0;
 }
 
-} // namespace
-
 void DataLineMapping::Clear() {
   for (int i{1}; i <= MaxDimension; i++) {
     v[i].clear();
@@ -613,7 +627,7 @@ void DataLineMapping::WriteDataLines(const gdxUelIndex_t &indices) {
 
 std::string HashTuple::Encode(const Tuple &x, const int n) {
   std::string s;
-  s.reserve(static_cast<std::size_t>(4 * n));
+  s.reserve(4 * static_cast<std::size_t>(n));
   for (int i{1}; i <= n; i++) {
     // Little-endian bytes of the 32 bit integer, like Delphi's Move on x86
     const auto value{static_cast<std::uint32_t>(x[i])};
@@ -630,8 +644,8 @@ Tuple HashTuple::Decode(const std::string &s, int &n) {
   Tuple x;
   for (int i{1}; i <= n; i++) {
     std::uint32_t value{};
-    for (int byte{}; byte < 4; byte++) {
-      value |= static_cast<std::uint32_t>(static_cast<unsigned char>(s[static_cast<std::size_t>((4 * (i - 1)) + byte)])) << (8 * byte);
+    for (std::size_t byte{}; byte < 4; byte++) {
+      value |= static_cast<std::uint32_t>(static_cast<unsigned char>(s.at((4 * static_cast<std::size_t>(i - 1)) + byte))) << (8 * byte);
     }
     x[i] = static_cast<std::int32_t>(value);
   }
@@ -646,7 +660,7 @@ int HashTuple::Compare(const std::string &s1, const std::string &s2) {
   };
   const std::size_t length{std::min(s1.length(), s2.length())};
   for (std::size_t k{}; k < length; k++) {
-    const int result{upCase(s1[k]) - upCase(s2[k])};
+    const int result{upCase(s1.at(k)) - upCase(s2.at(k))};
     if (result != 0) {
       return result;
     }
@@ -654,22 +668,28 @@ int HashTuple::Compare(const std::string &s1, const std::string &s2) {
   return static_cast<int>(s1.length()) - static_cast<int>(s2.length());
 }
 
-// TXStrHashList.Sort's QuickSort from gdlib's strhash.pas
-void HashTuple::QuickSort(int l, int r) {
+// The key at a position of the sort map
+const std::string &HashTuple::SortedKey(const int position) const {
+  return keys.at(static_cast<std::size_t>(sortMap.at(static_cast<std::size_t>(position))));
+}
+
+// TXStrHashList.Sort's QuickSort from gdlib's strhash.pas. It recurses into
+// the smaller part only, so the depth stays below log2 of the count.
+void HashTuple::QuickSort(int l, int r) { // NOLINT(misc-no-recursion)
   int i{l};
   while (i < r) {
     int j{r};
     const int p{(l + r) >> 1};
-    const std::string pivot{keys[static_cast<std::size_t>(sortMap[static_cast<std::size_t>(p)])]};
+    const std::string pivot{SortedKey(p)};
     do {
-      while (Compare(keys[static_cast<std::size_t>(sortMap[static_cast<std::size_t>(i)])], pivot) < 0) {
+      while (Compare(SortedKey(i), pivot) < 0) {
         i++;
       }
-      while (Compare(keys[static_cast<std::size_t>(sortMap[static_cast<std::size_t>(j)])], pivot) > 0) {
+      while (Compare(SortedKey(j), pivot) > 0) {
         j--;
       }
       if (i < j) {
-        std::swap(sortMap[static_cast<std::size_t>(i)], sortMap[static_cast<std::size_t>(j)]);
+        std::swap(sortMap.at(static_cast<std::size_t>(i)), sortMap.at(static_cast<std::size_t>(j)));
         i++;
         j--;
       } else if (i == j) {
@@ -709,7 +729,7 @@ void HashTuple::Sort() {
   if (!sorted) {
     const int count{GetCount()};
     for (int n{}; n < count - 1; n++) {
-      if (Compare(keys[static_cast<std::size_t>(n)], keys[static_cast<std::size_t>(n + 1)]) > 0) {
+      if (Compare(keys.at(static_cast<std::size_t>(n)), keys.at(static_cast<std::size_t>(n) + 1)) > 0) {
         QuickSort(0, count - 1);
         break;
       }
@@ -731,7 +751,7 @@ void HashTuple::Add(const Tuple &x, const int n, const int mark) {
       sorted = false;
     }
   } else {
-    objects[static_cast<std::size_t>(iterator->second)] = mark;
+    objects.at(static_cast<std::size_t>(iterator->second)) = mark;
   }
 }
 
@@ -741,7 +761,7 @@ int HashTuple::Find(const Tuple &x, const int n, int &mark) const {
   if (iterator == indexOfKey.end()) {
     return 0;
   }
-  mark = objects[static_cast<std::size_t>(iterator->second)];
+  mark = objects.at(static_cast<std::size_t>(iterator->second));
   return iterator->second + 1;
 }
 
@@ -755,7 +775,7 @@ Tuple HashTuple::Get(const int i, int &n) const {
 
 Tuple HashTuple::GetSorted(const int i, int &n) {
   Sort();
-  return Decode(keys.at(static_cast<std::size_t>(sortMap.at(static_cast<std::size_t>(i - 1)))), n);
+  return Decode(SortedKey(i - 1), n);
 }
 
 int HashTuple::GetText(const int i) const {
@@ -773,7 +793,7 @@ void HashTuple::SetText(const int i, const int t) {
 
 // The object field which holds the explanatory text number is cleared.
 void HashTuple::ClearText() {
-  std::fill(objects.begin(), objects.end(), 0);
+  objects.assign(objects.size(), 0);
 }
 
 void Projection::AddUel(const int dimension, const Tuple &x, const int n, const int mark) {
@@ -1123,7 +1143,7 @@ int main(const int argc, const char *argv[]) {
     GdxString uel{};
     int uelMap{};
     gdxUMUelGet(PGX, i, uel.data(), &uelMap);
-    Uels[static_cast<std::size_t>(i)] = uel.data();
+    Uels.at(static_cast<std::size_t>(i)) = uel.data();
   }
 
   // Check literals: must be UELs
@@ -1564,7 +1584,8 @@ int main(const int argc, const char *argv[]) {
               s += Uels.at(static_cast<std::size_t>(uel));
             }
           }
-          s = ShortString(s + '"');
+          s += '"';
+          s = ShortString(s);
           ParentField = Filler;
         }
 
@@ -1576,7 +1597,7 @@ int main(const int argc, const char *argv[]) {
         CntSub++;
       }
 
-      const std::string subsetName{Subset[n]};
+      const std::string &subsetName{Subset[n]};
       n = NextSet[n];
 
       // Write xxxSET record to .vde file. It is written if a GDX symbol has
@@ -1603,9 +1624,9 @@ int main(const int argc, const char *argv[]) {
       if (tmp.empty()) {
         tmp = DataLine[2];
       } else if (tmp.find('"') == std::string::npos) {
-        tmp = ShortString('"' + tmp + '"');
+        tmp = Quoted(tmp, '"');
       } else {
-        tmp = ShortString('\'' + tmp + '\'');
+        tmp = Quoted(tmp, '\'');
       }
 
       ParentField = Filler;

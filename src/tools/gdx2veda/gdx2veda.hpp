@@ -64,6 +64,7 @@ class HashTuple {
   static std::string Encode(const Tuple &x, int n);
   static Tuple Decode(const std::string &s, int &n);
   static int Compare(const std::string &s1, const std::string &s2);
+  [[nodiscard]] const std::string &SortedKey(int position) const;
   void QuickSort(int l, int r);
   void Sort();
 
