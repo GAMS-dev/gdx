@@ -148,6 +148,10 @@ bool GetLine() {
   NumToken = 0;
   while (std::getline(f, Line)) {
     NumLine++;
+    // Like Delphi's ReadLn, accept CRLF line endings on every platform
+    if (!Line.empty() && Line.back() == '\r') {
+      Line.pop_back();
+    }
     // Delphi reads into a short string
     Line = ShortString(Line);
     if (Line.empty() || Line.front() == '*') {
