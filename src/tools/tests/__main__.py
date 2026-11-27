@@ -2,7 +2,7 @@ import argparse
 import sys
 import unittest
 
-import gams  # type: ignore
+import gams
 
 from .gdx2veda import TestGdx2Veda
 from .gdxdiff import TestGdxDiff

@@ -3,11 +3,13 @@ import os
 import platform
 import subprocess
 import unittest
+from collections.abc import Generator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from gams.transfer import Container, Parameter  # type: ignore
+from gams.transfer import Container, Parameter
 
 
 @dataclass(frozen=True)
@@ -47,6 +49,29 @@ DIRECTORY_PATHS = DirectoryPaths(
 
 
 type ExecutableName = Literal["gdxdump", "gdxdiff", "gdxmerge", "gdx2veda"]
+
+type ShadowKind = Literal["directory", "file"]
+SHADOW_KINDS: tuple[ShadowKind, ...] = ("directory", "file")
+
+
+@contextmanager
+def shadowing_path(gdx_file_path: Path, kind: ShadowKind) -> Generator[Path]:
+    """Create a directory or an empty file named like the GDX file without extension.
+
+    Yields the path without extension, which the tools must resolve to the GDX file.
+    """
+    path = gdx_file_path.with_suffix("")
+    if kind == "directory":
+        path.mkdir()
+    else:
+        path.touch()
+    try:
+        yield path
+    finally:
+        if kind == "directory":
+            path.rmdir()
+        else:
+            path.unlink()
 
 
 def get_executable_path(executable_name: ExecutableName) -> Path:
@@ -92,6 +117,7 @@ def run_executable(
         [str(executable_path), *command_as_strings],
         capture_output=True,
         text=True,
+        check=False,
         cwd=working_directory,
     )
 
@@ -152,8 +178,8 @@ def check_gdx_file_values(
 ) -> None:
     test_instance.assertIn(symbol_name, container)
 
-    symbol: Parameter = container[symbol_name]  # pyright: ignore
-    values = symbol.records.values.tolist()  # pyright: ignore
+    symbol: Parameter = container[symbol_name]
+    values = symbol.records.values.tolist()
 
     path_values_as_strings: list[list[str | float]] = [
         [str(value) if isinstance(value, Path) else value for value in values]

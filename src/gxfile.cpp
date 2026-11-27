@@ -46,36 +46,27 @@
 #undef GetObject
 #endif
 
-using namespace gdlib::gmsstrm;
+using namespace GDX_NS gdlib::gmsstrm;
+using namespace GDX_NS rtl::sysutils_p3;
 using namespace std::literals::string_literals;
 using namespace utils;
 
-namespace gdx
-{
-
-std::string QueryEnvironmentVariable( const std::string &Name );
-
-std::string QueryEnvironmentVariable( const std::string &Name )
-{
-#if defined( _WIN32 )
-   int len = GetEnvironmentVariableA( Name.c_str(), nullptr, 0 );
-   if( !len ) return ""s;
-   else
-   {
-      std::vector<char> buf( len );
-      GetEnvironmentVariableA( Name.c_str(), buf.data(), len );
-      std::string val( buf.begin(), buf.end() - 1 );// no terminating zero
-      if( val.length() > 255 )
-         val.resize( 255 );
-      return val;
+#define NEED_UEL_TABLE() \
+   if(!UELTable && UelReadDeferred) \
+   { \
+      /* FIXME: Do proper error handling like gdxOpenRead... */ \
+      ReadUELTable(true); \
    }
-#else
-   const char *s = std::getenv( Name.c_str() );
-   std::string sout = s == nullptr ? ""s : s;
-   if( sout.length() > 255 ) sout = sout.substr( 0, 255 );
-   return sout;
-#endif
-}
+
+#define NEED_SET_TEXTS() \
+   if( !SetTextList && SetTextReadDeferred ) \
+   { \
+      /* FIXME: Do proper error handling like gdxOpenRead... */ \
+      ReadSetTextList(true); \
+   }
+
+namespace GDX_NS gdx
+{
 
 int64_t dblToI64( double x );
 
@@ -110,24 +101,31 @@ constexpr int MaxDimV148 = 10;
 using TIndex = std::array<int, GLOBAL_MAX_INDEX_DIM>;
 
 #if defined( __x86_64__ ) || defined( _M_X64 )
-static const auto archStr { "x86_64"s };
+#define archStr_ "x86_64"
 #elif defined( __aarch64__ ) || defined( _M_ARM )
-static const auto archStr { "arm64"s };
+#define archStr_ "arm64"
 #else
-static const auto archStr { "UnknownInstructionSet"s };
+#define archStr_ "UnknownInstructionSet"
 #endif
 
 #if defined( _WIN32 )
-static const auto opSysStr { "Windows"s };
+#define opSysStr_ "Windows"
 #elif defined( __APPLE__ )
-static const auto opSysStr { "macOS"s };
+#define opSysStr_ "macOS"
 #elif defined( __linux__ )
-static const auto opSysStr { "Linux"s };
+#define opSysStr_ "Linux"
 #else
-static const auto opSysStr { "UnknownOS"s };
+#define opSysStr_ "UnknownOS"
 #endif
 
-static const auto auditLine { "GDX Library C++ V7 (AUDIT) "s + __TIMESTAMP__ + " "s + archStr + " "s + opSysStr };
+constexpr auto auditLine { "GDX Library C++ V7 (AUDIT) " __TIMESTAMP__ " " archStr_ " " opSysStr_ };
+#if __cplusplus >= 202002L
+   static constexpr
+#else
+   static const
+#endif
+TgxModeSet AnyWriteMode { fw_init, fw_dom_raw, fw_dom_map, fw_dom_str, fw_raw_data, fw_map_data, fw_str_data };
+
 
 using UELTableImplChoice = TUELTable;
 
@@ -141,42 +139,42 @@ using UELTableImplChoice = TUELTable;
 //      relaxed domains
 constexpr int  VERSION = 7,    //--file version
                gdxHeaderNr = 123;//--patterns to recognize
-const std::string gdxHeaderId = "GAMSGDX";
+constexpr auto gdxHeaderId = "GAMSGDX";
 
 constexpr int MARK_BOI = 19510624;
 
-const std::string
-        MARK_UEL = "_UEL_"s,
-        MARK_SYMB = "_SYMB_"s,
-        MARK_DATA = "_DATA_"s,
-        MARK_SETT = "_SETT_"s,
-        MARK_ACRO = "_ACRO_"s,
-        MARK_DOMS = "_DOMS_"s;
+constexpr auto
+        MARK_UEL = "_UEL_",
+        MARK_SYMB = "_SYMB_",
+        MARK_DATA = "_DATA_",
+        MARK_SETT = "_SETT_",
+        MARK_ACRO = "_ACRO_",
+        MARK_DOMS = "_DOMS_";
 
 constexpr int INDEX_INITIAL = -256;
 
-const std::array fmode_str {
-        "FileNotOpen"s, //f_not_open
-        "ReadCommand"s, //fr_init
-        "WriteCommand"s,//fw_init
-        "Write-Dom-Raw"s,
-        "Write-Dom-Map"s,
-        "Write-Dom-Str"s,
-        "Write-Raw"s,   //fw_raw_data
-        "Write-Map"s,   //fw_Map_data
-        "Write-Str"s,   //fw_str_data
-        "Regis-Raw"s,   //f_raw_elem
-        "Regis-Map"s,   //f_Map_elem
-        "Regis-Str"s,   //f_str_elem
-        "Read-Raw"s,    //fr_raw_data
-        "Read-Map"s,    //fr_Map_data
-        "Read_MapR"s,   //fr_MapR_data
-        "Read-Str"s,    //fr_str_data
-        "Regis-Filter"s,//fr_filter
-        "Read-Slice"s   //fr_slice
+constexpr std::array fmode_str {
+        "FileNotOpen", //f_not_open
+        "ReadCommand", //fr_init
+        "WriteCommand",//fw_init
+        "Write-Dom-Raw",
+        "Write-Dom-Map",
+        "Write-Dom-Str",
+        "Write-Raw",   //fw_raw_data
+        "Write-Map",   //fw_Map_data
+        "Write-Str",   //fw_str_data
+        "Regis-Raw",   //f_raw_elem
+        "Regis-Map",   //f_Map_elem
+        "Regis-Str",   //f_str_elem
+        "Read-Raw",    //fr_raw_data
+        "Read-Map",    //fr_Map_data
+        "Read_MapR",   //fr_MapR_data
+        "Read-Str",    //fr_str_data
+        "Regis-Filter",//fr_filter
+        "Read-Slice"   //fr_slice
 };
 
-std::string DLLLoadPath {};
+p3_global_storage std::string DLLLoadPath {};
 
 constexpr int
         ERR_NOERROR = 0,
@@ -299,7 +297,7 @@ static int SystemP( const std::string &cmd, int &ProgRC )
 
 int ConvertGDXFile( const std::string &fn, const std::string &MyComp )
 {
-   std::string Conv { trim( uppercase( QueryEnvironmentVariable( strGDXCONVERT ) ) ) };
+   std::string Conv { trim( uppercase( rtl::sysutils_p3::QueryEnvironmentVariable( strGDXCONVERT.data() ) ) ) };
    if( Conv.empty() ) Conv = "V7"s;
    const std::string Comp = Conv == "V5" ? ""s : ( !GetEnvCompressFlag() ? "U" : "C" );
    if( sameText( Conv + Comp, "V7"s + MyComp ) ) return 0;
@@ -383,7 +381,7 @@ void copyIntlMapDblToI64( const TIntlValueMapDbl &dMap, TIntlValueMapI64 &iMap )
 
 int GetEnvCompressFlag()
 {
-   const std::string s { QueryEnvironmentVariable( strGDXCOMPRESS ) };
+   const std::string s { rtl::sysutils_p3::QueryEnvironmentVariable( strGDXCOMPRESS.data() ) };
    // Note: the default is disabled
    if( s.empty() ) return 0;
    const char c { toupper( s.front() ) };
@@ -462,7 +460,7 @@ int TGXFileObj::gdxOpenWriteEx( const char *FileName, const char *Producer, int 
 
 int TGXFileObj::gdxDataWriteStrStart( const char *SyId, const char *ExplTxt, int Dim, int Typ, int UserInfo )
 {
-   if( !PrepareSymbolWrite( "DataWriteStrStart"s, SyId, ExplTxt, Dim, Typ, UserInfo ) ) return false;
+   if( !PrepareSymbolWrite( "DataWriteStrStart", SyId, ExplTxt, Dim, Typ, UserInfo ) ) return false;
    for( int D {}; D < FCurrentDim; D++ )
       LastStrElem[D].front() = std::numeric_limits<char>::max();
    SortList = std::make_unique<LinkedDataType>( FCurrentDim, DataSize * static_cast<int>( sizeof( double ) ) );
@@ -476,7 +474,7 @@ int TGXFileObj::gdxDataWriteStr( const char **KeyStr, const double *Values )
    if( TraceLevel >= TraceLevels::trl_all || fmode != fw_str_data )
    {
       // NOTE: Not covered by unit tests yet.
-      if( !CheckMode( "DataWriteStr"s, fw_str_data ) ) return false;
+      if( !CheckMode( "DataWriteStr", fw_str_data ) ) return false;
       debugStream << "  Index =\n";
       for( int D {}; D < FCurrentDim; D++ )
          debugStream << " " << KeyStr[D] << ( D + 1 < FCurrentDim ? "," : "" ) << "\n";
@@ -509,7 +507,7 @@ int TGXFileObj::gdxDataWriteStr( const char **KeyStr, const double *Values )
 int TGXFileObj::gdxDataWriteDone()
 {
    static const TgxModeSet AllowedModes { fw_raw_data, fw_map_data, fw_str_data, fw_dom_raw, fw_dom_map, fw_dom_str };
-   if( !MajorCheckMode( "DataWriteDone"s, AllowedModes ) ) return false;
+   if( !MajorCheckMode( "DataWriteDone", AllowedModes ) ) return false;
    if( !in( fmode, fw_raw_data, fw_dom_raw ) )
    {
       InitDoWrite( SortList->Count() );
@@ -668,9 +666,8 @@ void TGXFileObj::InitErrors()
    LastError = LastRepError = ERR_NOERROR;
 }
 
-TGXFileObj::TGXFileObj( std::string &ErrMsg )
+TGXFileObj::TGXFileObj()
 {
-   ErrMsg.clear();
    gdxResetSpecialValues();
 }
 
@@ -718,7 +715,8 @@ int TGXFileObj::gdxResetSpecialValues()
 
 static inline void assignExplanatoryText( std::string_view userText, char *buf )
 {
-   if( userText.length() < GMS_SSSIZE ) assignViewToBuf( userText, buf, GMS_SSSIZE );
+   if( userText.length() < GMS_SSSIZE )
+      assignViewToBuf( userText, buf, GMS_SSSIZE );
    else
       std::snprintf( buf, GMS_SSSIZE, "String overflow: %.*s...", GMS_SSSIZE - 21, userText.data() );
 }
@@ -884,6 +882,8 @@ int TGXFileObj::PrepareSymbolRead( const std::string_view Caller, int SyNr, cons
    ErrorList = nullptr;
    CurSyPtr = nullptr;
    SortList = nullptr;
+
+   NEED_UEL_TABLE();
 
    if( !MajorCheckMode( Caller, fr_init ) )
    {
@@ -1514,7 +1514,7 @@ double TGXFileObj::AcronymRemap( double V )
 void TGXFileObj::AddToErrorListDomErrs( const std::array<int, GLOBAL_MAX_INDEX_DIM> &AElements, const double *AVals )
 {
    if( !ErrorList ) ErrorList = std::make_unique<TTblGamsDataImpl<double>>( FCurrentDim, (int) ( DataSize * sizeof( double ) ) );
-   else if( ErrorList->GetCount() >= 11 )
+   else if( ErrorList->GetCount() >= MaxErrorRecords )
       return;// NOTE: Not covered by unit tests yet.
 
    static std::array<int, GLOBAL_MAX_INDEX_DIM> keys {};
@@ -1548,7 +1548,7 @@ void TGXFileObj::AddToErrorList( const int *AElements, const double *AVals )
 {
    if( !ErrorList )
       ErrorList = std::make_unique<TTblGamsDataImpl<double>>( FCurrentDim, (int) ( DataSize * sizeof( double ) ) );
-   else if( ErrorList->GetCount() >= 11 )// avoid storing too many errors
+   else if( ErrorList->GetCount() >= MaxErrorRecords )// avoid storing too many errors
       return;                            // NOTE: Not covered by unit tests yet.
    ErrorList->AddRecord( AElements, AVals );
 }
@@ -1629,83 +1629,83 @@ void TGXFileObj::GetDefaultRecord( double *Avals ) const
    }
 }
 
-const std::map<int, std::string> errorCodeToStr {
-        { ERR_NOFILE, "File name is empty"s },
-        { ERR_FILEERROR, "File I/O error"s },
-        { ERR_NOERROR, "No error"s },
-        { ERR_BADMODE, "Bad mode"s },
-        { ERR_BADDIMENSION, "Bad dimension"s },
-        { ERR_BAD_ALIAS_DIM, "Bad dimension for aliased set"s },
-        { ERR_BADELEMENTINDEX, "Bad UEL Nr"s },
-        { ERR_BADSYMBOLINDEX, "Bad symbol number"s },
-        { ERR_ELEMENTSEQUENCE, "Element out of sequence"s },
-        { ERR_DUPLICATESYMBOL, "Duplicate symbol"s },
-        { ERR_DATANOTSORTED, "Data is not sorted"s },
-        { ERR_DATADUPLICATE, "Duplicate keys"s },
-        { ERR_UNKNOWNFILTER, "Unknown filter"s },
-        { ERR_BADSTRINGFORMAT, "Bad quotes"s },
-        { ERR_BADIDENTFORMAT, "Illegal identifier"s },
-        { ERR_UELCONFLICT, "UEL string with different index"s },
-        { ERR_DUPLICATESPECVAL, "Duplicate special value"s },
-        { ERR_BADERRORRECORD, "Bad Error record number"s },
-        { ERR_DUPLICATEUEL, "Duplicate UEL"s },
-        { ERR_BADUELSTR, "Bad UEL string"s },
-        { ERR_UNDEFUEL, "Unknown UEL"s },
-        { ERR_UELSECONDWRITE, "gdx file has UEL table already"s },
-        { ERR_UELNOTEMPTY, "UEL table is not empty"s },
-        { ERR_BAD_FILTER_NR, "Bad filter number"s },
-        { ERR_BAD_FILTER_INDX, "Bad index in filter"s },
-        { ERR_FILTER_UNMAPPED, "Unmapped index in filter"s },
-        { ERR_OBSOLETE_FUNCTION, "Use of obsolete function"s },
-        { ERR_RAWNOTSORTED, "Data not sorted when writing raw"s },
-        { ERR_BADACROINDEX, "Bad index for acronym"s },
-        { ERR_BADACRONUMBER, "Bad acronym record number"s },
-        { ERR_BADACRONAME, "Bad acronym name for update"s },
-        { ERR_ACRODUPEMAP, "Bad acronym index for update"s },
-        { ERR_ACROBADADDITION, "Bad addition to acronym table"s },
-        { ERR_UNKNOWNDOMAIN, "Unknown domain"s },
-        { ERR_BADDOMAIN, "Domain not set with dim=1"s },
-        { ERR_NODOMAINDATA, "Set has no data"s },
-        { ERR_ALIASSETEXPECTED, "Set expected for domain"s },
-        { ERR_BADDATATYPE, "Bad data type"s },
-        { ERR_NOSYMBOLFORCOMMENT, "No symbol to add comment to"s },
-        { ERR_DOMAINVIOLATION, "Domain violation"s },
-        { ERR_FILEALREADYOPEN, "File is already open"s },
-        { ERR_FILETOOLDFORAPPEND, "File version to old for append"s },
-        { ERR_OPEN_DOMSMARKER1, "Expected data marker (DOMS_1) not found in GDX file"s },
-        { ERR_OPEN_DOMSMARKER2, "Expected data marker (DOMS_2) not found in GDX file"s },
-        { ERR_OPEN_DOMSMARKER3, "Expected data marker (DOMS_3) not found in GDX file"s },
-        { ERR_BADDATAMARKER_DATA, "Expected data marker (DATA) not found in GDX file"s },
-        { ERR_BADDATAMARKER_DIM, "Expected data marker (DIM) not found in GDX file"s },
-        { ERR_OPEN_BOI, "Expected data marker (BOI) not found in GDX file"s },
-        { ERR_OPEN_FILEHEADER, "Expected data marker (FILEHEADER) not found in GDX file"s },
-        { ERR_OPEN_FILEMARKER, "Expected data marker (FILEMARKER) not found in GDX file"s },
-        { ERR_OPEN_SYMBOLMARKER1, "Expected data marker (SYMBOL_1) not found in GDX file"s },
-        { ERR_OPEN_SYMBOLMARKER2, "Expected data marker (SYMBOL_2) not found in GDX file"s },
-        { ERR_OPEN_UELMARKER1, "Expected data marker (UEL_1) not found in GDX file"s },
-        { ERR_OPEN_UELMARKER2, "Expected data marker (UEL_2) not found in GDX file"s },
-        { ERR_OPEN_TEXTMARKER1, "Expected data marker (TEXT_1) not found in GDX file"s },
-        { ERR_OPEN_TEXTMARKER2, "Expected data marker (TEXT_2) not found in GDX file"s },
-        { ERR_OPEN_ACROMARKER1, "Expected data marker (ACRO_1) not found in GDX file"s },
-        { ERR_OPEN_ACROMARKER2, "Expected data marker (ACRO_2) not found in GDX file"s },
-        { ERR_OPEN_FILEVERSION, "GDX file version not supported"s },
-        { ERR_BADDATAFORMAT, "File not recognized as a GDX file"s },
-        { ERR_OUT_OF_MEMORY, "Out of memory"s },
-        { ERR_ZLIB_NOT_FOUND, "Compression library not found"s },
-        { ERR_GDXCOPY, "GDXCOPY: Unknown error"s },
-        { ERR_PARAMETER, "GDXCOPY: Parameter error"s },
-        { ERR_DLL_NOT_FOUND, "GDXCOPY: DLL not found"s },
-        { ERR_CREATE_DIR, "GDXCOPY: Cannot create directory"s },
-        { ERR_FILE_OPEN, "GDXCOPY: File open failed"s },
-        { ERR_FILE_WRITE, "GDXCOPY: Cannot open file for write"s },
-        { ERR_UEL_LENGTH, "GDXCOPY: UEL length exceeds maximum"s },
-        { ERR_UEL_REGISTER, "GDXCOPY: Cannot register UELs"s },
-        { ERR_EXPL_TEXT, "GDXCOPY: Cannot save explanatory text"s },
-        { ERR_DIMENSION, "GDXCOPY: Dimension exceeds maximum"s },
-        { ERR_WRITE_SYMBOL, "GDXCOPY: Error writing symbol"s },
-        { ERR_CLOSE_FILE, "GDXCOPY: Error closing file"s },
-        { ERR_CANNOT_DELETE, "GDXCOPY: Cannot delete file"s },
-        { ERR_CANNOT_RENAME, "GDXCOPY: Cannot rename file"s } };
+static const std::map<int, const char *> errorCodeToStr {
+        { ERR_NOFILE, "File name is empty" },
+        { ERR_FILEERROR, "File I/O error" },
+        { ERR_NOERROR, "No error" },
+        { ERR_BADMODE, "Bad mode" },
+        { ERR_BADDIMENSION, "Bad dimension" },
+        { ERR_BAD_ALIAS_DIM, "Bad dimension for aliased set" },
+        { ERR_BADELEMENTINDEX, "Bad UEL Nr" },
+        { ERR_BADSYMBOLINDEX, "Bad symbol number" },
+        { ERR_ELEMENTSEQUENCE, "Element out of sequence" },
+        { ERR_DUPLICATESYMBOL, "Duplicate symbol" },
+        { ERR_DATANOTSORTED, "Data is not sorted" },
+        { ERR_DATADUPLICATE, "Duplicate keys" },
+        { ERR_UNKNOWNFILTER, "Unknown filter" },
+        { ERR_BADSTRINGFORMAT, "Bad quotes" },
+        { ERR_BADIDENTFORMAT, "Illegal identifier" },
+        { ERR_UELCONFLICT, "UEL string with different index" },
+        { ERR_DUPLICATESPECVAL, "Duplicate special value" },
+        { ERR_BADERRORRECORD, "Bad Error record number" },
+        { ERR_DUPLICATEUEL, "Duplicate UEL" },
+        { ERR_BADUELSTR, "Bad UEL string" },
+        { ERR_UNDEFUEL, "Unknown UEL" },
+        { ERR_UELSECONDWRITE, "gdx file has UEL table already" },
+        { ERR_UELNOTEMPTY, "UEL table is not empty" },
+        { ERR_BAD_FILTER_NR, "Bad filter number" },
+        { ERR_BAD_FILTER_INDX, "Bad index in filter" },
+        { ERR_FILTER_UNMAPPED, "Unmapped index in filter" },
+        { ERR_OBSOLETE_FUNCTION, "Use of obsolete function" },
+        { ERR_RAWNOTSORTED, "Data not sorted when writing raw" },
+        { ERR_BADACROINDEX, "Bad index for acronym" },
+        { ERR_BADACRONUMBER, "Bad acronym record number" },
+        { ERR_BADACRONAME, "Bad acronym name for update" },
+        { ERR_ACRODUPEMAP, "Bad acronym index for update" },
+        { ERR_ACROBADADDITION, "Bad addition to acronym table" },
+        { ERR_UNKNOWNDOMAIN, "Unknown domain" },
+        { ERR_BADDOMAIN, "Domain not set with dim=1" },
+        { ERR_NODOMAINDATA, "Set has no data" },
+        { ERR_ALIASSETEXPECTED, "Set expected for domain" },
+        { ERR_BADDATATYPE, "Bad data type" },
+        { ERR_NOSYMBOLFORCOMMENT, "No symbol to add comment to" },
+        { ERR_DOMAINVIOLATION, "Domain violation" },
+        { ERR_FILEALREADYOPEN, "File is already open" },
+        { ERR_FILETOOLDFORAPPEND, "File version to old for append" },
+        { ERR_OPEN_DOMSMARKER1, "Expected data marker (DOMS_1) not found in GDX file" },
+        { ERR_OPEN_DOMSMARKER2, "Expected data marker (DOMS_2) not found in GDX file" },
+        { ERR_OPEN_DOMSMARKER3, "Expected data marker (DOMS_3) not found in GDX file" },
+        { ERR_BADDATAMARKER_DATA, "Expected data marker (DATA) not found in GDX file" },
+        { ERR_BADDATAMARKER_DIM, "Expected data marker (DIM) not found in GDX file" },
+        { ERR_OPEN_BOI, "Expected data marker (BOI) not found in GDX file" },
+        { ERR_OPEN_FILEHEADER, "Expected data marker (FILEHEADER) not found in GDX file" },
+        { ERR_OPEN_FILEMARKER, "Expected data marker (FILEMARKER) not found in GDX file" },
+        { ERR_OPEN_SYMBOLMARKER1, "Expected data marker (SYMBOL_1) not found in GDX file" },
+        { ERR_OPEN_SYMBOLMARKER2, "Expected data marker (SYMBOL_2) not found in GDX file" },
+        { ERR_OPEN_UELMARKER1, "Expected data marker (UEL_1) not found in GDX file" },
+        { ERR_OPEN_UELMARKER2, "Expected data marker (UEL_2) not found in GDX file" },
+        { ERR_OPEN_TEXTMARKER1, "Expected data marker (TEXT_1) not found in GDX file" },
+        { ERR_OPEN_TEXTMARKER2, "Expected data marker (TEXT_2) not found in GDX file" },
+        { ERR_OPEN_ACROMARKER1, "Expected data marker (ACRO_1) not found in GDX file" },
+        { ERR_OPEN_ACROMARKER2, "Expected data marker (ACRO_2) not found in GDX file" },
+        { ERR_OPEN_FILEVERSION, "GDX file version not supported" },
+        { ERR_BADDATAFORMAT, "File not recognized as a GDX file" },
+        { ERR_OUT_OF_MEMORY, "Out of memory" },
+        { ERR_ZLIB_NOT_FOUND, "Compression library not found" },
+        { ERR_GDXCOPY, "GDXCOPY: Unknown error" },
+        { ERR_PARAMETER, "GDXCOPY: Parameter error" },
+        { ERR_DLL_NOT_FOUND, "GDXCOPY: DLL not found" },
+        { ERR_CREATE_DIR, "GDXCOPY: Cannot create directory" },
+        { ERR_FILE_OPEN, "GDXCOPY: File open failed" },
+        { ERR_FILE_WRITE, "GDXCOPY: Cannot open file for write" },
+        { ERR_UEL_LENGTH, "GDXCOPY: UEL length exceeds maximum" },
+        { ERR_UEL_REGISTER, "GDXCOPY: Cannot register UELs" },
+        { ERR_EXPL_TEXT, "GDXCOPY: Cannot save explanatory text" },
+        { ERR_DIMENSION, "GDXCOPY: Dimension exceeds maximum" },
+        { ERR_WRITE_SYMBOL, "GDXCOPY: Error writing symbol" },
+        { ERR_CLOSE_FILE, "GDXCOPY: Error closing file" },
+        { ERR_CANNOT_DELETE, "GDXCOPY: Cannot delete file" },
+        { ERR_CANNOT_RENAME, "GDXCOPY: Cannot rename file" } };
 
 int TGXFileObj::gdxErrorStr( int ErrNr, char *ErrMsg ) const
 {
@@ -1746,7 +1746,7 @@ int TGXFileObj::gdxFindSymbol( const char *SyId, int &SyNr )
 
 int TGXFileObj::gdxDataReadStr( char **KeyStr, double *Values, int &DimFrst )
 {
-   if( ( TraceLevel >= TraceLevels::trl_all || fmode != fr_str_data ) && !CheckMode( "DataReadStr"s, fr_str_data ) )
+   if( ( TraceLevel >= TraceLevels::trl_all || fmode != fr_str_data ) && !CheckMode( "DataReadStr", fr_str_data ) )
       return false;// NOTE: Not covered by unit tests yet.
    if( !DoRead( Values, DimFrst ) )
    {
@@ -1767,7 +1767,8 @@ int TGXFileObj::gdxDataReadStr( char **KeyStr, double *Values, int &DimFrst )
 #endif
          }
          else
-            std::snprintf( KeyStr[D], GMS_UEL_IDENT_SIZE, "%s%d", BADUEL_PREFIX.c_str(), LED );// NOTE: Not covered by unit tests yet.
+            std::snprintf( KeyStr[D], GMS_UEL_IDENT_SIZE, "%.*s%d",
+               static_cast<int>(BADUEL_PREFIX.size()), BADUEL_PREFIX.data(), LED ); // NOTE: Not covered by unit tests yet.
       }
       return true;
    }
@@ -1778,7 +1779,7 @@ int TGXFileObj::gdxDataReadDone()
    static const TgxModeSet AllowedMode { fr_init, fr_raw_data, fr_map_data, fr_mapr_data, fr_str_data, fr_slice };
    SortList = nullptr;
    CurSyPtr = nullptr;
-   if( !MajorCheckMode( "DataReadDone"s, AllowedMode ) )
+   if( !MajorCheckMode( "DataReadDone", AllowedMode ) )
    {
       // NOTE: Not covered by unit tests yet.
       fmode = fr_init;
@@ -1840,7 +1841,7 @@ int TGXFileObj::gdxSymbolInfo( int SyNr, char *SyId, int &Dim, int &Typ )
 int TGXFileObj::gdxDataReadStrStart( int SyNr, int &NrRecs )
 {
    auto XDomains { arrayWithValue<int, GLOBAL_MAX_INDEX_DIM>( DOMC_UNMAPPED ) };
-   NrRecs = PrepareSymbolRead( "DataReadStrStart"s, SyNr, XDomains.data(), fr_str_data );
+   NrRecs = PrepareSymbolRead( "DataReadStrStart", SyNr, XDomains.data(), fr_str_data );
    return NrRecs >= 0;
 }
 
@@ -1848,6 +1849,95 @@ int TGXFileObj::gdxDataReadStrStart( int SyNr, int &NrRecs )
 static inline std::string_view substr( const std::string_view s, int offset, int len )
 {
    return ( s.empty() || offset > (int) s.size() - 1 ) ? std::string_view {} : s.substr( offset, len );
+}
+
+int TGXFileObj::ReadUELTable(bool isDeferred)
+{
+   const int64_t oldPos = FFile->GetPosition();
+   UelReadDeferred = false;
+   FFile->SetCompression( DoUncompress );
+   FFile->SetPosition( ReadUELPos );
+   UELTable = std::make_unique<UELTableImplChoice>();
+
+   if( ErrorCondition( FFile->ReadString() == MARK_UEL, ERR_OPEN_UELMARKER1 ) )
+   {
+      // NOTE: Not covered by unit tests yet.
+      FFile = nullptr;
+      return false;
+   }
+
+   int NrElem = FFile->ReadInteger();
+   // subtract 2*6 bytes for MARK_UEL ("_UEL_\0") and 4 bytes for UEL count integer
+   const auto uelLabelStrBytes { VersionRead >= 7 ? ReadAcronymPos - ReadUELPos - 6 * 2 - 4 : 0 };
+   UELTable->SetCapacity( NrElem, uelLabelStrBytes );
+   // bug for pre 2002
+   if( substr( FileSystemID, 15, 4 ) == "2001"s )
+      NrElem--;
+
+   while( UELTable->size() < NrElem )
+   {
+      uint8_t slen;
+      sstring s;
+      FFile->ReadSString( s.data(), slen );
+      UELTable->StoreObject( s.data(), slen, -1 );
+   }
+   UelCntOrig = UELTable->size();// needed when reading universe
+
+   if( ErrorCondition( FFile->ReadString() == MARK_UEL, ERR_OPEN_UELMARKER2 ) )
+   {
+      FFile = nullptr;
+      return false;
+   }
+
+   if(isDeferred)
+     FFile->SetPosition( oldPos );
+   return true;
+}
+
+int TGXFileObj::ReadSetTextList(bool isDeferred)
+{
+   const int64_t oldPos = FFile->GetPosition();
+   FFile->SetCompression( DoUncompress );
+   FFile->SetPosition( ReadSetTextPos );
+   SetTextList = std::make_unique<TSetTextList>();
+   SetTextList->OneBased = false;
+   if (ErrorCondition(FFile->ReadString() == MARK_SETT, ERR_OPEN_TEXTMARKER1))
+   {
+      FFile = nullptr;
+      return false;
+   }
+   int NrElem = FFile->ReadInteger();
+   // set text table (when there) is always before UEL table
+   // subtract bytes for length (4-byte) and twice 7 chars MARK_SETT (_SETT_\0)
+   const auto setTextStrBytes { ReadUELPos - ReadSetTextPos - 7 * 2 - 4 };
+   SetTextList->SetCapacity( NrElem, setTextStrBytes );
+   for( int N {}; N < NrElem; N++ )
+   {
+      uint8_t slen;
+      sstring s;
+      FFile->ReadSString( s.data(), slen );
+      if( const int TextNum { SetTextList->Add( s.data(), slen ) };
+          TextNum != N )
+      {// duplicates stored in GDX file, e.g. empty string
+         // NOTE: Not covered by unit tests yet.
+         if( !MapSetText )
+         {
+            MapSetText = std::make_unique<int[]>( NrElem );
+            for( int D {}; D < N; D++ )
+               MapSetText[D] = D;
+         }
+         MapSetText[N] = TextNum;
+      }
+   }
+   if (ErrorCondition(FFile->ReadString() == MARK_SETT, ERR_OPEN_TEXTMARKER2))
+   {
+      FFile = nullptr;
+      return false;
+   }
+
+   if(isDeferred)
+     FFile->SetPosition( oldPos );
+   return true;
 }
 
 int TGXFileObj::gdxOpenReadXX( const char *Afn, int filemode, int ReadMode, int &ErrNr )
@@ -1919,24 +2009,24 @@ int TGXFileObj::gdxOpenReadXX( const char *Afn, int filemode, int ReadMode, int 
    // read section/segment offsets
    MajorIndexPosition = FFile->GetPosition();
    if( ErrorCondition( FFile->ReadInteger() == MARK_BOI, ERR_OPEN_BOI ) ) return FileErrorNr();
-   int64_t AcronymPos {}, DomStrPos {}, SymbPos {}, UELPos {}, SetTextPos {};
+   int64_t DomStrPos {}, SymbPos {};
 
    if( VersionRead <= 5 )
    {
       // NOTE: Not covered by unit tests yet.
       SymbPos = FFile->ReadInteger();
-      UELPos = FFile->ReadInteger();
-      SetTextPos = FFile->ReadInteger();
+      ReadUELPos = FFile->ReadInteger();
+      ReadSetTextPos = FFile->ReadInteger();
       NextWritePosition = FFile->ReadInteger();
    }
    else
    {
       SymbPos = FFile->ReadInt64();
-      UELPos = FFile->ReadInt64();
-      SetTextPos = FFile->ReadInt64();
+      ReadUELPos = FFile->ReadInt64();
+      ReadSetTextPos = FFile->ReadInt64();
       if( VersionRead >= 7 )
       {
-         AcronymPos = FFile->ReadInt64();
+         ReadAcronymPos = FFile->ReadInt64();
          NextWritePosition = FFile->ReadInt64();
          DomStrPos = FFile->ReadInt64();
       }
@@ -1998,71 +2088,22 @@ int TGXFileObj::gdxOpenReadXX( const char *Afn, int filemode, int ReadMode, int 
    }
    if( ErrorCondition( FFile->ReadString() == MARK_SYMB, ERR_OPEN_SYMBOLMARKER2 ) ) return FileErrorNr();
 
-   // reading UEL table
-   FFile->SetCompression( DoUncompress );
-   FFile->SetPosition( UELPos );
-   UELTable = std::make_unique<UELTableImplChoice>();
+   // reading UEL table (could be deferred until needed)
+   UelReadDeferred = false;
+   if( !ReadUELTable( false ) ) return FileErrorNr();
 
-   if( ErrorCondition( FFile->ReadString() == MARK_UEL, ERR_OPEN_UELMARKER1 ) )
-      return FileErrorNr();// NOTE: Not covered by unit tests yet.
-
-   NrElem = FFile->ReadInteger();
-   // subtract 2*6 bytes for MARK_UEL ("_UEL_\0") and 4 bytes for UEL count integer
-   const auto uelLabelStrBytes { VersionRead >= 7 ? AcronymPos-UELPos - 6 * 2 - 4 : 0 };
-   UELTable->SetCapacity( NrElem, uelLabelStrBytes );
-   // bug for pre 2002
-   if( substr( FileSystemID, 15, 4 ) == "2001"s ) NrElem--;
-
-   while( UELTable->size() < NrElem )
-   {
-      uint8_t slen;
-      sstring s;
-      FFile->ReadSString( s.data(), slen );
-      UELTable->StoreObject( s.data(), slen, -1 );
-   }
-   UelCntOrig = UELTable->size(); // needed when reading universe
-
-   if( ErrorCondition( FFile->ReadString() == MARK_UEL, ERR_OPEN_UELMARKER2 ) ) return FileErrorNr();
-
-   // reading set text table
+   // reading set text table (could be deferred until needed)
    if( ReadMode % 2 == 0 )
    {
-      FFile->SetCompression( DoUncompress );
-      FFile->SetPosition( SetTextPos );
-      SetTextList = std::make_unique<TSetTextList>();
-      SetTextList->OneBased = false;
-      if( ErrorCondition( FFile->ReadString() == MARK_SETT, ERR_OPEN_TEXTMARKER1 ) ) return FileErrorNr();
-      NrElem = FFile->ReadInteger();
-      // set text table (when there) is always before UEL table
-      // subtract bytes for length (4-byte) and twice 7 chars MARK_SETT (_SETT_\0)
-      const auto setTextStrBytes { UELPos - SetTextPos - 7 * 2 - 4 };
-      SetTextList->SetCapacity( NrElem, setTextStrBytes );
-      for( int N {}; N < NrElem; N++ )
-      {
-         uint8_t slen;
-         sstring s;
-         FFile->ReadSString( s.data(), slen );
-         if( const int TextNum { SetTextList->Add( s.data(), slen ) };
-            TextNum != N )
-         {// duplicates stored in GDX file, e.g. empty string
-            // NOTE: Not covered by unit tests yet.
-            if( !MapSetText )
-            {
-               MapSetText = std::make_unique<int[]>( NrElem );
-               for( int D {}; D < N; D++ )
-                  MapSetText[D] = D;
-            }
-            MapSetText[N] = TextNum;
-         }
-      }
-      if( ErrorCondition( FFile->ReadString() == MARK_SETT, ERR_OPEN_TEXTMARKER2 ) ) return FileErrorNr();
+      SetTextReadDeferred = false;
+      if( !ReadSetTextList( false ) ) return FileErrorNr();
    }
 
    // reading acronym list
    if( VersionRead >= 7 )
    {
       FFile->SetCompression( DoUncompress );
-      FFile->SetPosition( AcronymPos );
+      FFile->SetPosition( ReadAcronymPos );
       if( ErrorCondition( FFile->ReadString() == MARK_ACRO, ERR_OPEN_ACROMARKER1 ) ) return FileErrorNr();
       AcronymList->LoadFromStream( *FFile );
       if( ErrorCondition( FFile->ReadString() == MARK_ACRO, ERR_OPEN_ACROMARKER2 ) ) return FileErrorNr();
@@ -2082,6 +2123,7 @@ int TGXFileObj::gdxOpenReadXX( const char *Afn, int filemode, int ReadMode, int 
       {
          const int SyNr = FFile->ReadInteger();
          if( SyNr <= 0 ) break;
+         if( ErrorCondition( SyNr <= NameList->size(), ERR_BADSYMBOLINDEX ) ) return FileErrorNr();
          const auto sym = *NameList->GetObject( SyNr );
          sym->SDomStrings = std::make_unique<int[]>( sym->SDim );
          for( int D {}; D < sym->SDim; D++ )
@@ -2100,7 +2142,7 @@ int TGXFileObj::gdxOpenReadXX( const char *Afn, int filemode, int ReadMode, int 
 
 int TGXFileObj::gdxAddAlias( const char *Id1, const char *Id2 )
 {
-   if( !MajorCheckMode( "AddAlias"s, AnyWriteMode ) ) return false;
+   if( !MajorCheckMode( "AddAlias", AnyWriteMode ) ) return false;
    int SyNr1 { !strcmp( Id1, "*" ) ? std::numeric_limits<int>::max() : NameList->IndexOf( Id1 ) };
    int SyNr2 { !strcmp( Id2, "*" ) ? std::numeric_limits<int>::max() : NameList->IndexOf( Id2 ) };
    if( ErrorCondition( ( SyNr1 >= 0 ) != ( SyNr2 >= 0 ), ERR_ALIASSETEXPECTED ) ) return false;
@@ -2140,7 +2182,8 @@ int TGXFileObj::gdxAddAlias( const char *Id1, const char *Id2 )
 
 int TGXFileObj::gdxAddSetText( const char *Txt, int &TxtNr )
 {
-   if( !SetTextList || ( TraceLevel >= TraceLevels::trl_all && !CheckMode( "AddSetText"s ) ) )
+   NEED_SET_TEXTS();
+   if( !SetTextList || ( TraceLevel >= TraceLevels::trl_all && !CheckMode( "AddSetText" ) ) )
    {
       TxtNr = 0;
       return false;
@@ -2190,9 +2233,16 @@ int TGXFileObj::gdxDataErrorRecordX( int RecNr, int *KeyInt, double *Values )
    return false;// NOTE: Not covered by unit tests yet.
 }
 
+int TGXFileObj::gdxSetErrorRecordCutoff( int maxDataErrorRecords )
+{
+   int previousCutoff = MaxErrorRecords;
+   MaxErrorRecords = maxDataErrorRecords;
+   return previousCutoff;
+}
+
 int TGXFileObj::gdxDataReadRaw( int *KeyInt, double *Values, int &DimFrst )
 {
-   if( ( TraceLevel >= TraceLevels::trl_all || fmode != fr_raw_data ) && !CheckMode( "DataReadRaw"s, fr_raw_data ) ) return false;
+   if( ( TraceLevel >= TraceLevels::trl_all || fmode != fr_raw_data ) && !CheckMode( "DataReadRaw", fr_raw_data ) ) return false;
    if( !DoRead( Values, DimFrst ) ) gdxDataReadDone();
    else
    {
@@ -2214,14 +2264,14 @@ int TGXFileObj::gdxDataReadRaw( int *KeyInt, double *Values, int &DimFrst )
 int TGXFileObj::gdxDataReadRawStart( int SyNr, int &NrRecs )
 {
    auto XDomains { arrayWithValue<int, GLOBAL_MAX_INDEX_DIM>( DOMC_UNMAPPED ) };
-   NrRecs = PrepareSymbolRead( "DataReadRawStart"s, SyNr, XDomains.data(), fr_raw_data );
+   NrRecs = PrepareSymbolRead( "DataReadRawStart", SyNr, XDomains.data(), fr_raw_data );
    return NrRecs >= 0;
 }
 
 int TGXFileObj::gdxDataWriteRaw( const int *KeyInt, const double *Values )
 {
    if( fmode == fw_dom_raw ) fmode = fw_raw_data;
-   if( ( TraceLevel >= TraceLevels::trl_some || fmode != fw_raw_data ) && !CheckMode( "DataWriteRaw"s, fw_raw_data ) ) return false;
+   if( ( TraceLevel >= TraceLevels::trl_some || fmode != fw_raw_data ) && !CheckMode( "DataWriteRaw", fw_raw_data ) ) return false;
    if( DoWrite( KeyInt, Values ) ) return true;
    return false;
 }
@@ -2229,7 +2279,7 @@ int TGXFileObj::gdxDataWriteRaw( const int *KeyInt, const double *Values )
 int TGXFileObj::gdxDataWriteRawStart( const char *SyId, const char *ExplTxt, int Dimen, int Typ,
                                       int UserInfo )
 {
-   if( !PrepareSymbolWrite( "DataWriteRawStart"s, SyId, ExplTxt, Dimen, Typ, UserInfo ) ) return false;
+   if( !PrepareSymbolWrite( "DataWriteRawStart", SyId, ExplTxt, Dimen, Typ, UserInfo ) ) return false;
    // we overwrite the initialization
    std::fill_n( MinElem.begin(), FCurrentDim, 0 );// no assumptions about the range for a uel
    std::fill_n( MaxElem.begin(), FCurrentDim, std::numeric_limits<int>::max() );
@@ -2241,7 +2291,7 @@ int TGXFileObj::gdxDataWriteRawStart( const char *SyId, const char *ExplTxt, int
 int TGXFileObj::gdxDataWriteRawStartKeyBounds( const char *SyId, const char *ExplTxt, int Dimen, int Typ,
                                       int UserInfo, const int *MinUELIndices, const int *MaxUELIndices )
 {
-   if( !PrepareSymbolWrite( "DataWriteRawStart"s, SyId, ExplTxt, Dimen, Typ, UserInfo ) ) return false;
+   if( !PrepareSymbolWrite( "DataWriteRawStart", SyId, ExplTxt, Dimen, Typ, UserInfo ) ) return false;
    // we overwrite the initialization
    std::memcpy(MinElem.data(), MinUELIndices, sizeof(int)*FCurrentDim);
    std::memcpy(MaxElem.data(), MaxUELIndices, sizeof(int)*FCurrentDim);
@@ -2258,6 +2308,7 @@ int TGXFileObj::gdxErrorCount() const
 int TGXFileObj::gdxGetElemText( int TxtNr, char *Txt, int &Node )
 {
    Node = 0;
+   NEED_SET_TEXTS();
    if( !SetTextList )
    {
       Txt[0] = '\0';
@@ -2267,7 +2318,7 @@ int TGXFileObj::gdxGetElemText( int TxtNr, char *Txt, int &Node )
       return false;// NOTE: Not covered by unit tests yet.
    if( TxtNr < 0 || TxtNr >= SetTextList->size() )
    {
-      assignStrToBuf( BADStr_PREFIX + rtl::sysutils_p3::IntToStr( TxtNr ), Txt, GMS_SSSIZE );
+      assignStrToBuf( BADStr_PREFIX.data() + rtl::sysutils_p3::IntToStr( TxtNr ), Txt, GMS_SSSIZE );
       return false;
    }
    else
@@ -2437,6 +2488,7 @@ int TGXFileObj::gdxSymbolInfoX( int SyNr, int &RecCnt, int &UserInfo, char *Expl
 {
    if( !SyNr )
    {
+      NEED_UEL_TABLE();
       RecCnt = UelCntOrig;
       UserInfo = 0;
       assignPCharToBuf( "Universe", ExplTxt, GMS_SSSIZE );
@@ -2458,7 +2510,7 @@ int TGXFileObj::gdxSymbolInfoX( int SyNr, int &RecCnt, int &UserInfo, char *Expl
 int TGXFileObj::gdxSymbolSetDomain( const char **DomainIDs )
 {
    static const TgxModeSet AllowedModes { fw_dom_raw, fw_dom_map, fw_dom_str };
-   if( !MajorCheckMode( "SymbolSetDomain"s, AllowedModes ) || !CurSyPtr ) return false;
+   if( !MajorCheckMode( "SymbolSetDomain", AllowedModes ) || !CurSyPtr ) return false;
 
    if( verboseTrace && TraceLevel == TraceLevels::trl_all )
    {
@@ -2583,8 +2635,9 @@ int TGXFileObj::gdxSymbolSetDomainX( int SyNr, const char **DomainIDs )
    return true;
 }
 
-int TGXFileObj::gdxSystemInfo( int &SyCnt, int &UelCnt ) const
+int TGXFileObj::gdxSystemInfo( int &SyCnt, int &UelCnt )
 {
+   NEED_UEL_TABLE();
    UelCnt = UELTable ? (int) UELTable->size() : 0;
    SyCnt = NameList ? (int) NameList->size() : 0;
    return true;
@@ -2593,7 +2646,7 @@ int TGXFileObj::gdxSystemInfo( int &SyCnt, int &UelCnt ) const
 int TGXFileObj::gdxUELRegisterDone()
 {
    static const TgxModeSet AllowedModes { f_raw_elem, f_map_elem, f_str_elem };
-   if( !MajorCheckMode( "UELRegisterDone"s, AllowedModes ) ) return false;
+   if( !MajorCheckMode( "UELRegisterDone", AllowedModes ) ) return false;
    fmode = fmode_AftReg;
    return true;
 }
@@ -2603,7 +2656,7 @@ int TGXFileObj::gdxUELRegisterRaw( const char *Uel )
    if( verboseTrace && TraceLevel >= TraceLevels::trl_all )
       debugStream << "Uel=" << Uel << '\n';// NOTE: Not covered by unit tests yet.
 
-   if( ( TraceLevel >= TraceLevels::trl_all || fmode != f_raw_elem ) && !CheckMode( "UELRegisterRaw"s, f_raw_elem ) )
+   if( ( TraceLevel >= TraceLevels::trl_all || fmode != f_raw_elem ) && !CheckMode( "UELRegisterRaw", f_raw_elem ) )
       return false;// NOTE: Not covered by unit tests yet.
 
    static sstring svStorage;
@@ -2616,7 +2669,7 @@ int TGXFileObj::gdxUELRegisterRaw( const char *Uel )
 
 int TGXFileObj::gdxUELRegisterRawStart()
 {
-   if( !MajorCheckMode( "UELRegisterRawStart"s, fw_init ) ) return false;
+   if( !MajorCheckMode( "UELRegisterRawStart", fw_init ) ) return false;
    fmode_AftReg = fw_init;
    fmode = f_raw_elem;
    return true;
@@ -2624,7 +2677,7 @@ int TGXFileObj::gdxUELRegisterRawStart()
 
 int TGXFileObj::gdxUELRegisterStr( const char *Uel, int &UelNr )
 {
-   if( ( TraceLevel >= TraceLevels::trl_all || fmode != f_str_elem ) && !CheckMode( "UELRegisterStr"s, f_str_elem ) )
+   if( ( TraceLevel >= TraceLevels::trl_all || fmode != f_str_elem ) && !CheckMode( "UELRegisterStr", f_str_elem ) )
       return false; // not covered by unit test
    static sstring SVstorage;
    int svlen;
@@ -2638,7 +2691,7 @@ int TGXFileObj::gdxUELRegisterStr( const char *Uel, int &UelNr )
 int TGXFileObj::gdxUELRegisterStrStart()
 {
    static const TgxModeSet AllowedModes { fr_init, fw_init };
-   if( !MajorCheckMode( "UELRegisterStrStart"s, AllowedModes ) ) return false;
+   if( !MajorCheckMode( "UELRegisterStrStart", AllowedModes ) ) return false;
    fmode_AftReg = fmode == fw_init ? fw_init : fr_init;
    fmode = f_str_elem;
    return true;
@@ -2646,24 +2699,26 @@ int TGXFileObj::gdxUELRegisterStrStart()
 
 int TGXFileObj::gdxUMUelGet( int UelNr, char *Uel, int &UelMap )
 {
+   NEED_UEL_TABLE();
    if( UELTable && UelNr >= 1 && UelNr <= UELTable->size() )
    {
       assignPCharToBuf( ( *UELTable )[UelNr], Uel );
       UelMap = UELTable->GetUserMap( UelNr );
       return true;
    }
-   assignStrToBuf( BADUEL_PREFIX + rtl::sysutils_p3::IntToStr( UelNr ), Uel );
+   assignStrToBuf( BADUEL_PREFIX.data() + rtl::sysutils_p3::IntToStr( UelNr ), Uel );
    UelMap = -1;
    return false;
 }
 
-int TGXFileObj::gdxUMUelInfo( int &UelCnt, int &HighMap ) const
+int TGXFileObj::gdxUMUelInfo( int &UelCnt, int &HighMap )
 {
    if( !FFile )
    {// AS: Use FFile != nullptr as proxy for checking open has been called before
       UelCnt = HighMap = 0;
       return false;
    }
+   NEED_UEL_TABLE();
    UelCnt = UELTable ? UELTable->size() : 0;
    HighMap = UELTable->UsrUel2Ent->GetHighestIndex();// highest index
    return true;
@@ -2676,7 +2731,8 @@ int TGXFileObj::gdxCurrentDim() const
 
 int TGXFileObj::gdxRenameUEL( const char *OldName, const char *NewName )
 {
-   if( !UELTable )
+   NEED_UEL_TABLE();
+   if(!UELTable)
       return -1;
 
    int slen;
@@ -2702,8 +2758,9 @@ int TGXFileObj::gdxOpenReadEx( const char *FileName, int ReadMode, int &ErrNr )
    return gdxOpenReadXX( FileName, FileAccessMode::fmOpenRead, ReadMode, ErrNr );
 }
 
-int TGXFileObj::gdxGetUEL( int uelNr, char *Uel ) const
+int TGXFileObj::gdxGetUEL( int uelNr, char *Uel )
 {
+   NEED_UEL_TABLE();
    if( !UELTable )
    {
       Uel[0] = '\0';
@@ -2712,13 +2769,13 @@ int TGXFileObj::gdxGetUEL( int uelNr, char *Uel ) const
    const int EN = UELTable->UsrUel2Ent->GetMapping( uelNr );
    if( EN >= 1 ) assignPCharToBuf( ( *UELTable )[EN], Uel );
    else
-      assignStrToBuf( BADUEL_PREFIX + rtl::sysutils_p3::IntToStr( uelNr ), Uel );
+      assignStrToBuf( BADUEL_PREFIX.data() + rtl::sysutils_p3::IntToStr( uelNr ), Uel );
    return EN >= 1;
 }
 
 int TGXFileObj::gdxDataWriteMapStart( const char *SyId, const char *ExplTxt, int Dimen, int Typ, int UserInfo )
 {
-   if( !PrepareSymbolWrite( "DataWriteMapStart"s, SyId, ExplTxt, Dimen, Typ, UserInfo ) ) return false;
+   if( !PrepareSymbolWrite( "DataWriteMapStart", SyId, ExplTxt, Dimen, Typ, UserInfo ) ) return false;
    SortList = std::make_unique<LinkedDataType>( FCurrentDim, static_cast<int>( DataSize * sizeof( double ) ) );
    fmode = fw_dom_map;
    return true;
@@ -2732,7 +2789,7 @@ int TGXFileObj::gdxDataWriteMap( const int *KeyInt, const double *Values )
    if( TraceLevel >= TraceLevels::trl_all || fmode != fw_map_data )
    {
       // NOTE: Not covered by unit tests yet.
-      if( !CheckMode( "DataWriteMap"s, fw_map_data ) ) return false;
+      if( !CheckMode( "DataWriteMap", fw_map_data ) ) return false;
       debugStream << "   Index =";
       for( int D {}; D < FCurrentDim; D++ )
       {
@@ -2760,10 +2817,28 @@ int TGXFileObj::gdxDataWriteMap( const int *KeyInt, const double *Values )
 int TGXFileObj::gdxUELRegisterMapStart()
 {
    static const TgxModeSet AllowedModes { fr_init, fw_init };
-   if( !MajorCheckMode( "UELRegisterMapStart"s, AllowedModes ) )
+   if( !MajorCheckMode( "UELRegisterMapStart", AllowedModes ) )
       return false;
    fmode_AftReg = fmode == fw_init ? fw_init : fr_init;
    fmode = f_map_elem;
+   return true;
+}
+
+int TGXFileObj::UELRegisterMap( int UMap, std::string_view sv)
+{
+   NEED_UEL_TABLE();
+   if( TraceLevel >= TraceLevels::trl_all || fmode != f_map_elem )
+   {
+      // NOTE: Not covered by unit tests yet.
+      if( !CheckMode( "UELRegisterMap", f_map_elem ) )
+         return false;
+      debugStream << "   Enter UEL: " << sv << " with number " << UMap << "\n";
+   }
+
+   if( ErrorCondition( GoodUELString( sv.data(), sv.length() ), ERR_BADUELSTR ) ||
+       ErrorCondition( UELTable->AddUsrIndxNew( sv.data(), sv.length(), UMap ) >= 0, ERR_UELCONFLICT ) )
+      return false;
+
    return true;
 }
 
@@ -2772,23 +2847,13 @@ int TGXFileObj::gdxUELRegisterMap( int UMap, const char *Uel )
    int svLen;
    static sstring svStorage;
    const char *SV { trimRight( Uel, svStorage.data(), svLen ) };
-   if( TraceLevel >= TraceLevels::trl_all || fmode != f_map_elem )
-   {
-      // NOTE: Not covered by unit tests yet.
-      if( !CheckMode( "UELRegisterMap"s, f_map_elem ) )
-         return false;
-      debugStream << "   Enter UEL: " << SV << " with number " << UMap << "\n";
-   }
-   if( ErrorCondition( GoodUELString( SV, svLen ), ERR_BADUELSTR ) ||
-       ErrorCondition( UELTable->AddUsrIndxNew( SV, svLen, UMap ) >= 0, ERR_UELCONFLICT ) )
-      return false;
-   return true;
+   return UELRegisterMap ( UMap, std::string_view( SV, svLen ) );
 }
 
 int TGXFileObj::gdxDataReadMapStart( int SyNr, int &NrRecs )
 {
    const auto XDomains = arrayWithValue<int, GLOBAL_MAX_INDEX_DIM>( DOMC_STRICT );
-   NrRecs = PrepareSymbolRead( "DataReadMapStart"s, SyNr, XDomains.data(), fr_map_data );
+   NrRecs = PrepareSymbolRead( "DataReadMapStart", SyNr, XDomains.data(), fr_map_data );
    return NrRecs >= 0;
 }
 
@@ -3040,13 +3105,20 @@ int TGXFileObj::gdxAcronymGetMapping( int N, int &orgIndx, int &newIndx, int &au
 
 int TGXFileObj::gdxFilterExists( int FilterNr )
 {
-   if( !MajorCheckMode( "FilterExists"s, AnyReadMode ) ) return false;
+#if __cplusplus >= 202002L
+   static constexpr
+#else
+   static const
+#endif
+   TgxModeSet AnyReadMode  { fr_init, fr_raw_data, fr_map_data, fr_mapr_data, fr_str_data };
+
+   if( !MajorCheckMode( "FilterExists", AnyReadMode ) ) return false;
    return FilterList->FindFilter( FilterNr ) != nullptr;
 }
 
 int TGXFileObj::gdxFilterRegisterStart( int FilterNr )
 {
-   if( !MajorCheckMode( "FilterRegisterStart"s, fr_init ) ||
+   if( !MajorCheckMode( "FilterRegisterStart", fr_init ) ||
        ErrorCondition( FilterNr >= 1, ERR_BAD_FILTER_NR ) ) return false;
    CurFilter = new TDFilter { FilterNr, UELTable->UsrUel2Ent->GetHighestIndex() };
    FilterList->AddFilter( CurFilter );
@@ -3057,7 +3129,7 @@ int TGXFileObj::gdxFilterRegisterStart( int FilterNr )
 int TGXFileObj::gdxFilterRegister( int UelMap )
 {
    if( ( TraceLevel >= TraceLevels::trl_all || fmode != fr_filter ) &&
-       !CheckMode( "FilterRegister"s, fr_filter ) ) return false;
+       !CheckMode( "FilterRegister", fr_filter ) ) return false;
    auto &obj = *CurFilter;
    if( ErrorCondition( UelMap >= 1 && UelMap <= obj.FiltMaxUel, ERR_BAD_FILTER_INDX ) ) return false;
    int EN { UELTable->UsrUel2Ent->GetMapping( UelMap ) };
@@ -3073,7 +3145,7 @@ int TGXFileObj::gdxFilterRegister( int UelMap )
 
 int TGXFileObj::gdxFilterRegisterDone()
 {
-   if( !MajorCheckMode( "FilterRegisterDone"s, fr_filter ) ) return false;
+   if( !MajorCheckMode( "FilterRegisterDone", fr_filter ) ) return false;
    fmode = fr_init;
    CurFilter->FiltSorted = true;
    if( UELTable && UELTable->GetMapToUserStatus() == TUELUserMapStatus::map_unsorted )
@@ -3098,12 +3170,13 @@ int TGXFileObj::gdxFilterRegisterDone()
 
 int TGXFileObj::gdxDataReadFilteredStart( int SyNr, const int *FilterAction, int &NrRecs )
 {
-   NrRecs = PrepareSymbolRead( "DataReadStartFiltered"s, SyNr, FilterAction, fr_map_data );
+   NrRecs = PrepareSymbolRead( "DataReadStartFiltered", SyNr, FilterAction, fr_map_data );
    return NrRecs >= 0;
 }
 
 int TGXFileObj::gdxSetTextNodeNr( int TxtNr, int Node )
 {
+   NEED_SET_TEXTS();
    if( !SetTextList || ( TraceLevel >= TraceLevels::trl_all && !CheckMode( "SetTextNodeNr" ) ) ) return false;
    auto &obj = *SetTextList;
    if( TxtNr >= 0 && TxtNr < obj.size() && !*obj.GetObject( TxtNr ) )
@@ -3134,7 +3207,7 @@ int TGXFileObj::gdxGetDomainElements( int SyNr, int DimPos, int FilterNr, TDomai
    TIndex XDomains = arrayWithValue<int, GLOBAL_MAX_INDEX_DIM>( DOMC_UNMAPPED );
 
    // Following call also clears ErrorList
-   PrepareSymbolRead( "gdxGetDomain"s, SyNr, XDomains.data(), fr_raw_data );
+   PrepareSymbolRead( "gdxGetDomain", SyNr, XDomains.data(), fr_raw_data );
    int AFDim;
    std::array<double, GMS_VAL_SCALE + 1> AVals {};
    while( DoRead( AVals.data(), AFDim ) )
@@ -3299,7 +3372,7 @@ int TGXFileObj::gdxDataReadSliceStart( int SyNr, int *ElemCounts )
    //-- Note: PrepareSymbolRead checks for the correct status
    const auto XDomains = arrayWithValue<int, GLOBAL_MAX_INDEX_DIM>( DOMC_UNMAPPED );
    SliceSyNr = SyNr;
-   PrepareSymbolRead( "DataReadSliceStart"s, SliceSyNr, XDomains.data(), fr_raw_data );
+   PrepareSymbolRead( "DataReadSliceStart", SliceSyNr, XDomains.data(), fr_raw_data );
 
    memset( ElemCounts, 0, sizeof( int ) * GLOBAL_MAX_INDEX_DIM );
 
@@ -3337,7 +3410,7 @@ int TGXFileObj::gdxDataReadSliceStart( int SyNr, int *ElemCounts )
 
 int TGXFileObj::gdxDataReadSlice( const char **UelFilterStr, int &Dimen, TDataStoreProc_t DP )
 {
-   if( !MajorCheckMode( "DataReadSlice"s, fr_slice ) )
+   if( !MajorCheckMode( "DataReadSlice", fr_slice ) )
       return false; // not covered by unit tests yet!
    bool GoodIndx { true };
    Dimen = 0;
@@ -3359,7 +3432,7 @@ int TGXFileObj::gdxDataReadSlice( const char **UelFilterStr, int &Dimen, TDataSt
    fmode = fr_init;
    if( !GoodIndx ) return false;
    const auto XDomains = arrayWithValue<int, GLOBAL_MAX_INDEX_DIM>( DOMC_UNMAPPED );
-   PrepareSymbolRead( "DataReadSlice"s, SliceSyNr, XDomains.data(), fr_slice );
+   PrepareSymbolRead( "DataReadSlice", SliceSyNr, XDomains.data(), fr_slice );
    TgdxValues Values;
    TgdxUELIndex HisIndx;
    int FDim;
@@ -3381,7 +3454,7 @@ int TGXFileObj::gdxDataReadSlice( const char **UelFilterStr, int &Dimen, TDataSt
 
 int TGXFileObj::gdxDataSliceUELS( const int *SliceKeyInt, char **KeyStr )
 {
-   if( !MajorCheckMode( "DataSliceUELS"s, fr_slice ) ) return false;
+   if( !MajorCheckMode( "DataSliceUELS", fr_slice ) ) return false;
    int HisDim {};
    for( int D {}; D < FCurrentDim; D++ )
    {
@@ -3489,7 +3562,7 @@ int TGXFileObj::gdxSymbIndxMaxLength( int SyNr, int *LengthInfo )
    memset( LengthInfo, 0, GLOBAL_MAX_INDEX_DIM * sizeof( int ) );
 
    int NrRecs;
-   if( ( ( TraceLevel >= TraceLevels::trl_some || fmode != fr_init ) && !CheckMode( "SymbIndxMaxLength"s, fr_init ) ) || ( SyNr < 0 || SyNr > NameList->size() ) || !gdxDataReadRawStart( SyNr, NrRecs ) )
+   if( ( ( TraceLevel >= TraceLevels::trl_some || fmode != fr_init ) && !CheckMode( "SymbIndxMaxLength", fr_init ) ) || ( SyNr < 0 || SyNr > NameList->size() ) || !gdxDataReadRawStart( SyNr, NrRecs ) )
       return 0; // not covered by unit tests yet!
 
    int res {};
@@ -3529,7 +3602,7 @@ int TGXFileObj::gdxSymbMaxLength() const
 
 int TGXFileObj::gdxSymbolAddComment( int SyNr, const char *Txt )
 {
-   if( !MajorCheckMode( "SymbolAddComment"s, AnyWriteMode ) ) return false;
+   if( !MajorCheckMode( "SymbolAddComment", AnyWriteMode ) ) return false;
    PgdxSymbRecord SyPtr;
    if( SyNr <= 0 )
       SyPtr = CurSyPtr;
@@ -3562,14 +3635,17 @@ int TGXFileObj::gdxSymbolGetComment( int SyNr, int N, char *Txt )
    return false;
 }
 
-int TGXFileObj::gdxUELMaxLength() const
+int TGXFileObj::gdxUELMaxLength()
 {
+   NEED_UEL_TABLE();
+   if (!UELTable) return -1;
    return UELTable->GetMaxUELLength();
 }
 
 int TGXFileObj::gdxUMFindUEL( const char *Uel, int &UelNr, int &UelMap )
 {
    UelMap = -1;
+   NEED_UEL_TABLE();
    if( !UELTable )
    {
       UelNr = -1;
@@ -3620,7 +3696,7 @@ int TGXFileObj::gdxDataReadRawFastFilt( int SyNr, const char **UelFilterStr, TDa
    bool res {};
    const auto XDomains { arrayWithValue<int, GLOBAL_MAX_INDEX_DIM>( DOMC_UNMAPPED ) };
    // -- Note: PrepareSymbolRead checks for the correct status
-   const int NrRecs { PrepareSymbolRead( "gdxDataReadRawFastFilt"s, SyNr, XDomains.data(), fr_raw_data ) };
+   const int NrRecs { PrepareSymbolRead( "gdxDataReadRawFastFilt", SyNr, XDomains.data(), fr_raw_data ) };
    if( NrRecs >= 0 )
    {
       bool GoodIndx { true };
@@ -3670,7 +3746,7 @@ int TGXFileObj::gdxDataReadRawFastFilt( int SyNr, const char **UelFilterStr, TDa
 int TGXFileObj::gdxDataReadRawFast( int SyNr, TDataStoreProc_t DP, int &NrRecs )
 {
    const auto XDomains { arrayWithValue<int, GLOBAL_MAX_INDEX_DIM>( DOMC_UNMAPPED ) };
-   NrRecs = PrepareSymbolRead( "gdxDataReadRawFast"s, SyNr, XDomains.data(), fr_raw_data );
+   NrRecs = PrepareSymbolRead( "gdxDataReadRawFast", SyNr, XDomains.data(), fr_raw_data );
    std::array<double, GMS_VAL_SCALE + 1> AVals {};
    int AFDim;
    while( DoRead( AVals.data(), AFDim ) )
@@ -3685,7 +3761,7 @@ int TGXFileObj::gdxDataReadRawFastEx( int SyNr, TDataStoreExProc_t DP, int &NrRe
    TgdxUELIndex XDomains;
    //do not know dimension yet
    std::fill( XDomains.begin(), XDomains.end(), DOMC_UNMAPPED );
-   NrRecs = PrepareSymbolRead( "gdxDataReadRawFastEx"s, SyNr, XDomains.data(), fr_raw_data );
+   NrRecs = PrepareSymbolRead( "gdxDataReadRawFastEx", SyNr, XDomains.data(), fr_raw_data );
    std::array<double, valscale + 1> AVals {};
    int AFDim;
    if( gdxDataReadRawFastEx_DP_CallByRef )
@@ -3816,39 +3892,15 @@ TUELTable::TUELTable() : UsrUel2Ent {std::make_unique<TIntegerMapping>()}
    ResetMapToUserStatus();
 }
 
-int TUELTable::IndexOf( const char *s )
-{
-   return TXStrHashListImpl<int>::IndexOf( s );
-}
-
-int TUELTable::AddObject( const char *id, size_t idlen, int mapping )
-{
-   return TXStrHashListImpl<int>::AddObject( id, idlen, mapping );
-}
-
-int TUELTable::StoreObject( const char *id, size_t idlen, int mapping )
-{
-   return TXStrHashListImpl<int>::StoreObject( id, idlen, mapping );
-}
 
 const char *TUELTable::operator[]( int index ) const
 {
    return GetString( index );
 }
 
-void TUELTable::RenameEntry( int N, const char *s )
-{
-   TXStrHashListImpl<int>::RenameEntry( N, s );
-}
-
 int TUELTable::MemoryUsed() const
 {
    return static_cast<int>( TXStrHashListImpl<int>::MemoryUsed() ) + UsrUel2Ent->MemoryUsed();
-}
-
-void TUELTable::SaveToStream( TXStream &S )
-{
-   TXStrHashListImpl<int>::SaveToStream( S );
 }
 
 // NOTE: Not covered by unit tests yet.
@@ -3894,14 +3946,6 @@ void TUELTable::ResetMapToUserStatus()
    FMapToUserStatus = TUELUserMapStatus::map_unknown;
 }
 
-TgxModeSet::TgxModeSet( const std::initializer_list<TgxFileMode> &modes )
-{
-   for( const auto mode: modes )
-   {
-      modeActive[mode] = true;
-      count++;
-   }
-}
 
 inline bool TgxModeSet::contains( const TgxFileMode &mode ) const
 {

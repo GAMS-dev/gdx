@@ -25,10 +25,14 @@
 
 #pragma once
 
-#include <set>
+#include <bitset>
 #include <cstdint>
 
-namespace rtl::math_p3
+#ifndef GDX_NS
+#define GDX_NS gdxlib::
+#endif
+
+namespace GDX_NS rtl::math_p3
 {
 
 enum TFPUException : uint8_t
@@ -40,13 +44,14 @@ enum TFPUException : uint8_t
    exUnderflow,
    exPrecision
 };
-using TFPUExceptionMask = std::set<TFPUException>;
+
+static_assert(exPrecision < 8);
+using TFPUExceptionMask = std::bitset<8>; //picking 8 as it doesn't make sense of having a smaller size
 
 double LnXP1( double x );
 
 TFPUExceptionMask GetExceptionMask();
 TFPUExceptionMask SetExceptionMask( const TFPUExceptionMask &Mask );
-void SetExceptionMask2P3();
 void ClearExceptions();
 
 double IntPower( double X, int I );
@@ -55,3 +60,7 @@ bool IsNan( double AValue );
 bool IsInfinite( double AValue );
 
 }// namespace rtl::math_p3
+
+namespace rtl {
+namespace math_p3 = GDX_NS rtl::math_p3;
+}

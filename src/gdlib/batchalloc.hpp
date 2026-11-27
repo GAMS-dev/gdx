@@ -30,7 +30,11 @@
 #include <cstdint>
 #include <cassert>
 
-namespace gdlib::batchalloc
+#ifndef GDX_NS
+#define GDX_NS gdxlib::
+#endif
+
+namespace GDX_NS gdlib::batchalloc
 {
 
 template<size_t batchSize, int byteAlign = 1>
@@ -39,12 +43,12 @@ class BatchAllocator
    struct DataBatch {
       DataBatch *next;
       uint8_t *ptr;
-   
+
       explicit DataBatch( const size_t count ) : next {}, ptr { new uint8_t[count] }
       {
          assert(count % byteAlign == 0);
       }
-   
+
       ~DataBatch()
       {
          delete[] ptr;
@@ -53,6 +57,7 @@ class BatchAllocator
 
    DataBatch *head {}, *tail {};
    size_t offsetInTail {}, firstBatchSize {batchSize};
+
 public:
    BatchAllocator() = default;
 
@@ -108,6 +113,12 @@ public:
    {
       return reinterpret_cast<T *>( GetBytes( sizeof( T ) ) );
    }
+
+   static constexpr int alignment = byteAlign;
 };
 
 }// namespace gdlib::batchalloc
+
+namespace gdlib {
+namespace batchalloc = GDX_NS gdlib::batchalloc;
+}

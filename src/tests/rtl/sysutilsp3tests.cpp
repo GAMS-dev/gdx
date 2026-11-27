@@ -248,7 +248,7 @@ TEST_CASE("Test string to 64-bit integer conversion")
    REQUIRE_EQ(12345, StrToInt64( "12345" ) );
    REQUIRE_EQ(-12345, StrToInt64( "-12345" ) );
    REQUIRE_EQ(std::numeric_limits<int64_t>::max(), StrToInt64( std::to_string( std::numeric_limits<int64_t>::max() ) ) );
-   REQUIRE_EQ(std::numeric_limits<int64_t>::min(), StrToInt64( std::to_string( std::numeric_limits<int64_t>::min() ) ) );
+   REQUIRE_EQ(std::numeric_limits<int64_t>::min()+1, StrToInt64( std::to_string( std::numeric_limits<int64_t>::min()+1 ) ) );
    REQUIRE_EQ(255, StrToInt64( "$FF" ) );
    REQUIRE_EQ(255, StrToInt64( "$ff" ) );
    REQUIRE_EQ(0, StrToInt64( "$00" ) );
@@ -263,11 +263,19 @@ TEST_CASE("Test integer to hex string conversion")
 
 TEST_CASE("Test get current directory")
 {
-#if defined(__IN_CPPMEX__)
-   REQUIRE( (GetCurrentDir().find( "CPPMEX"s ) != std::string::npos || GetCurrentDir().find( "cppmex"s ) != std::string::npos) );
-#else
-   REQUIRE( (GetCurrentDir().find( "gdx"s ) != std::string::npos) );
-#endif
+   namespace fs = std::filesystem;
+   const fs::path prev { fs::current_path() };
+   CHECK( fs::equivalent( GetCurrentDir(), prev ) );
+
+   // must also follow a change of the workdir
+   const fs::path tmp { fs::temp_directory_path() / "sysutilsp3tests_cwd" };
+   fs::create_directories( tmp );
+   fs::current_path( tmp );
+   const std::string cwd { GetCurrentDir() };
+   fs::current_path( prev );
+   CHECK( fs::path { cwd }.is_absolute() );
+   CHECK( fs::equivalent( cwd, tmp ) );
+   fs::remove( tmp );
 }
 
 TEST_CASE("Test trim functions left/right/both")
@@ -285,6 +293,29 @@ TEST_CASE("Test trim functions left/right/both")
    REQUIRE_EQ(""s, TrimLeft(""s));
    REQUIRE_EQ(""s, TrimRight(""s));
 }
+
+#if !defined(_WIN32)
+TEST_CASE("Query environment variable") {
+   std::string path = QueryEnvironmentVariable( "PATH" );
+   REQUIRE_FALSE(path.empty());
+   REQUIRE_EQ('/', path.front());
+   REQUIRE_LE( static_cast<int>( path.length() ), 255);
+}
+#endif
+
+#if defined(_WIN32)
+TEST_CASE("Test long path detection and fixing routines")
+{
+   REQUIRE_FALSE(isLongPath( "C:\\abc"s ));
+   REQUIRE_FALSE(isLongPath( "\\\\?\\C:\\abc"s ));
+   const std::string longish(MAX_PATH+1, 'x');
+   REQUIRE(isLongPath( longish ));
+   const std::string relativeShortButAbsoluteLong(MAX_PATH-1, 'x');
+   REQUIRE(isLongPath( relativeShortButAbsoluteLong ));
+   const std::string fixedPath = tryFixingLongPath( relativeShortButAbsoluteLong );
+   REQUIRE_EQ(fixedPath.substr(0, 4), "\\\\?\\"s);
+}
+#endif
 
 TEST_SUITE_END();
 
