@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
 
-from gams.transfer import (  # type: ignore
+from gams.transfer import (
     Container,
     Equation,
     Parameter,
@@ -225,4 +225,4 @@ def create_veda_example(file_path: Path) -> None:
         description="symbol with a long name",
     )
 
-    m.write(file_path, eps_to_zero=False)  # pyright: ignore
+    m.write(file_path, eps_to_zero=False)
