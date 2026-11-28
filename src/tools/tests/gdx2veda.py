@@ -24,8 +24,11 @@ from pathlib import Path
 from .common import (
     DIRECTORY_PATHS,
     RUNNING_ON_WINDOWS,
+    WINDOWS_LIBRARY_SEARCH_REASON,
     ExecutableName,
+    check_gdx_library_load_error,
     get_executable_path,
+    run_executable_without_gdx_library,
 )
 from .examples.veda_example import create_veda_example
 
@@ -336,6 +339,15 @@ class TestGdx2Veda(unittest.TestCase):
 
     def test_too_many_members(self) -> None:
         self.check_case("too_many_members")
+
+    @unittest.skipIf(RUNNING_ON_WINDOWS, WINDOWS_LIBRARY_SEARCH_REASON)
+    def test_gdx_library_not_loadable(self) -> None:
+        output = run_executable_without_gdx_library(
+            self.EXECUTABLE_NAME, [self.gdx_file_path]
+        )
+        check_gdx_library_load_error(
+            self, output, return_code=1, message_prefix="*** Msg: "
+        )
 
     def test_all_cases_have_a_test(self) -> None:
         test_names = {name for name in dir(self) if name.startswith("test_")}
