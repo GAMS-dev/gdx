@@ -1,0 +1,4 @@
+--- GDX File : Symbols=27 UELs=142
+--- VEDA Cube: Dimensions=4 Entries=1 Text=0 SubSets=0
+--- VEDA Cube: DataRecords=8
+*** Internal error: Assertion failure (tupleIndex > 0)

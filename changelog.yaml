@@ -1,7 +1,7 @@
 ---
 - 7.12.3:
     - GDX tools
-      - Added gdx2veda, a C++ port of the Delphi tool that writes the data of a GDX file as VEDA cube files (`.vd`, `.vde`, `.vds`) as defined by a `.vdd` file. Its output is byte-identical to the Delphi version, which the new tests check against golden files.
+      - Added gdx2veda, a C++ port of the Delphi tool that writes the data of a GDX file as VEDA cube files (`.vd`, `.vde`, `.vds`) as defined by a `.vdd` file. Its output is byte-identical to the Delphi version, which the new tests check against golden files. On faulty `.vdd` files that make the Delphi version abort with a failed assertion or a crash, it stops with an internal error and exit code 1 instead.
 - 7.12.2:
     - Fixed floating point exception handling being a no-op on x86_64; MXCSR is now also taken into account on Intel macOS.
     - Fixed an inverted condition in `TXStrHashList::GetSortedStr` that returned unsorted results.

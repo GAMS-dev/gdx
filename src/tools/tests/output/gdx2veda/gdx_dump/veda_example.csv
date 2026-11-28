@@ -386,3 +386,5 @@
 "veda_example.gdx","bal.lo","south","co2","2025",,,0
 "veda_example.gdx","bal.up","south","co2","2025",,,0
 "veda_example.gdx","bal.lm","south","co2","2025",,,1
+"veda_example.gdx","capacity_by_region_process","north","wind",,,,1.5
+"veda_example.gdx","capacity_by_region_process","south","gas",,,,2.5

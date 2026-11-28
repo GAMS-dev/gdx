@@ -1,4 +1,4 @@
---- GDX File : Symbols=26 UELs=142
+--- GDX File : Symbols=27 UELs=142
 *** Could not open file: nosuch.vdd
 *** Msg: No such file or directory
 --- VEDA Cube: Dimensions=0 Entries=0 Text=0 SubSets=0

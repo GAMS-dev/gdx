@@ -1,0 +1,41 @@
+* Dimensions  = 3
+* DataEntries = 1
+* TextEntries = 1
+* SubSets     = 1
+* Attribute   = 1
+* Errors      = 0
+
+[Dimensions]
+
+   Attribute                    "a"
+   RegionWithAVeryLongTabName                         "r"
+   Process                 "process_with_a_long_name"
+
+[DataEntries]
+
+   "CAPACITY_WITH_A_LONG_NAME"          capacity_by_region_process             "r"  "process_with_a_long_name"
+
+[ParentDimension]
+
+
+[DimensionText]
+
+
+[DimensionTextAll]
+
+   r              "r" 
+
+[ParentDimensionTextAll]
+
+
+[SubSets]
+
+   "subset_with_a_long_name"        fossil         "process_with_a_long_name" 
+
+[ParentSubSets]
+
+
+[Options]
+TupleSeparator "."
+
+

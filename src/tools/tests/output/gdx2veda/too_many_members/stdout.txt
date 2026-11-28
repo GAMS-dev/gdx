@@ -1,0 +1,4 @@
+--- GDX File : Symbols=27 UELs=142
+--- VEDA Cube: Dimensions=5 Entries=2 Text=0 SubSets=0
+--- VEDA Cube: DataRecords=11
+*** Internal error: Index out of range

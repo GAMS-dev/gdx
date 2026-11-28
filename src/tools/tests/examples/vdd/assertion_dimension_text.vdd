@@ -1,0 +1,16 @@
+* A [DimensionTextAll] line whose member is misspelled. With RelaxDimensionAll
+* the Delphi gdx2veda fails an assertion.
+[Options]
+RelaxDimensionAll
+
+[Dimensions]
+Attribute  a
+Region     r
+Process    p
+Period     t
+
+[DataEntries]
+CAP  cap  r p t
+
+[DimensionTextAll]
+r  rr

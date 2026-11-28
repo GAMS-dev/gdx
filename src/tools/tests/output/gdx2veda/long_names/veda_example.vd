@@ -1,0 +1,14 @@
+*  GDX2VEDAversion- 2005-10-07
+*         ImportID- Scenario:veda_example
+*       VEDAFlavor- MyVEDA
+*       Dimensions- Attribute;RegionWithAVeryLongTabName;Process;PV
+*      SetsAllowed- RegionWithAVeryLongTabName;Process
+*        FieldSize- Attribute:63;RegionWithAVeryLongTabName:63;Process:63;PV:20
+*       NotIndexed- PV
+*         ValueDim- PV
+*  DefaultValueDim- PV
+*   FieldSeparator- ,
+*        TextDelim- "
+
+"CAPACITY_WITH_A_LONG_NAME","north","wind",1.5
+"CAPACITY_WITH_A_LONG_NAME","south","gas",2.5

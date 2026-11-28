@@ -1,0 +1,14 @@
+* Names longer than the columns of the dump file
+[Dimensions]
+Attribute                   a
+RegionWithAVeryLongTabName  r
+Process                     process_with_a_long_name
+
+[DataEntries]
+CAPACITY_WITH_A_LONG_NAME  capacity_by_region_process  r  process_with_a_long_name
+
+[DimensionTextAll]
+r  RegionWithAVeryLongTabName
+
+[SubSets]
+subset_with_a_long_name  fossil  process_with_a_long_name

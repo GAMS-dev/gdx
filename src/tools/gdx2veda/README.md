@@ -14,7 +14,9 @@ This is a C++ port of the Delphi gdx2veda (`src/gdx2veda` in devel/products: `gd
 | `gdx2veda <gdx>` | Symbol table on screen, all records in `<gdx>.csv` |
 | `gdx2veda <gdx> <vdd> [<run>] [<dumpfile>]` | Cube files for run `<run>` |
 
-The run name defaults to the GDX file name without extension. `<dumpfile>` receives the parsed `.vdd` file, written back in `.vdd` syntax.
+The run name defaults to the GDX file name without extension. An empty `<vdd>` argument (`""`) reads the `.vdd` file from standard input. `<dumpfile>` receives the parsed `.vdd` file, written back in `.vdd` syntax. It is not a complete `.vdd` file, though: `[DataBaseName]`, `[SpecialValues]` and the options `Scenario` and `Format` are missing.
+
+If the run name contains a directory, only the `.vd` file goes there. The `.vde` and `.vds` files, and all files of the CSV format, are written to the current directory, named after the run name without its directory.
 
 ## Output files
 
@@ -36,8 +38,8 @@ Lines starting with `*` and empty lines are ignored. Blanks, commas and tabs sep
 | Section | Line | Effect |
 |---|---|---|
 | `[DataBaseName]` | `name` | `VEDAFlavor` in the `.vd` header (default `MyVEDA`) |
-| `[Dimensions]` | `Tab member1 member2 …` | A tab (cube dimension) and its tuple members. A tab without members gets one member `Tab_`. The tab named `Attribute` receives the attribute names. |
-| `[DataEntries]` | `attribute gams_name[.suffix] member …` | One `.vd` line per record of the symbol, with each index assigned to a tuple member. Suffixes: `l`, `m`, `lo`, `up`, `lm`. A member `/element/` keeps only records with that element at this index position. |
+| `[Dimensions]` | `Tab member1 member2 …` | A tab (cube dimension) and its tuple members, at most 20. A tab without members gets one member `Tab_`. A tab named `Attribute` is required; it receives the attribute names. |
+| `[DataEntries]` | `attribute gams_name[.suffix] member …` | One `.vd` line per record of the symbol, with each index assigned to a tuple member. Suffixes: `l`, `m`, `lo`, `up`, `lm`. A literal member `/element/` keeps only records with that element at this index position. At most 100 literals. |
 | `[DimensionText]` | `gams_set member …` | `.vde` texts from the set, for elements that occur in the data |
 | `[DimensionTextAll]` | `gams_set member …` | `.vde` texts for all elements of the set |
 | `[SubSets]` | `subset gams_symbol member …` | `.vds` lines for the elements of the symbol (set or parameter). Several lines with the same subset name add up. If a GDX symbol is named like the subset, a `"<Tab>SET","subset","text"` line goes to the `.vde` file. |
@@ -62,19 +64,35 @@ Options:
 
 - The `.vde` and `.vds` lines of a tab are sorted neither by name nor by UEL order. The Delphi version stores each tuple as a string of the bytes of its UEL numbers in a case-sensitive hash list, which inherits the case-insensitive comparison of `TXStrHashList`. So the lines are in the order of the little-endian bytes of the UEL numbers, with bytes 97 to 122 compared as 65 to 90. The `veda_example` tests show it: year 2084 comes between 2051 and 2052.
 - The suffix `.lm` without `ValueDim 2` writes the scale, not the level. In the GDX dump mode, the `.lm` line of a variable or equation is the scale as well.
-- Errors found while writing the `.vds` file (a set with too many dimensions, a duplicate tuple member, an index that is not a member of the tab) end gdx2veda with exit code 0, after a part of the `.vde` and `.vds` files was written. So does `Record … has not a valid tab`.
+- Errors found while writing the `.vds` file (a set with too many dimensions, a duplicate tuple member, an index that is not a member of the tab) end gdx2veda with exit code 0, after a part of the `.vde` and `.vds` files was written.
+- `Record … in [DimensionText(all)] has not a valid tab` ends gdx2veda with exit code 0 as well, before any file is written. It appears for a `[DimensionText(All)]` line on the parent tab of a `[ParentDimension]`.
+- A literal that is not a UEL of the GDX file is reported, but the exit code stays 0, and the literal filters nothing: all records of the symbol are written.
+- More than 100 literals are reported once with `Too many literals`, and all of them are kept.
 - A `<Tab>SET` line is written for every GDX symbol named like a subset. The Delphi version meant to require a set, but its check (`not SyType = integer(dt_set)`) is never true.
 - `[ParentSubSets]` lines in the order `subset 2d_set child_tab parent_tab` file the subset under the parent tab, so the `.vds` lines name the parent tab with the child elements.
 - The "not unique" errors of `[Dimensions]` never appear: adding a name that exists returns its existing entry instead of failing.
-- The checks for duplicate indices in `[DimensionText(All)]`, and for children used in both `[DimensionText(All)]` and `[ParentDimensionTextAll]`, compare with the last entry only.
+- The check for duplicate indices in `[DimensionText(All)]` compares with the last entry only.
+- The check for a child tab used in both `[DimensionText(All)]` and `[ParentDimensionTextAll]` compares the child's tab name with the GAMS set name of the last `[DimensionText(All)]` line, so it only fires if that set is named like the tab.
 - Element texts are written in quotes without escaping quotes inside them.
 - A token ends at the first blank before it ends at a comma: `a,b c` gives the tokens `a,b` and `c`.
 - Strings are cut at 255 characters like Pascal short strings, and attribute and GAMS names at 63. A `.vdd` line is cut at 255 characters as well.
 - In the GDX dump mode, the name column of a scalar parameter is `""`.
+- Names longer than a column are followed by as many blanks as they are too long, like Pascal's `Write(' ':width)` with a negative width: in the symbol table of the GDX dump mode for names of 14 or more characters, and in the dump file for names of 17 or more.
+
+## Differences from the Delphi version
+
+The Delphi gdx2veda is built with assertions, and some faulty `.vdd` files make it fail one, or read or write outside of an array. It then aborts with `P3 Standard Exception Handler: Assertion failure (gdx2veda.c:<line>)`, or crashes without a message. The port keeps the assertions in all builds. In these cases it writes the same output as the Delphi version up to that point, then `*** Internal error: Assertion failure (<condition>)` or `*** Internal error: Index out of range`, and exits with code 1. The `.vdd` files that do this include:
+
+- A `[DimensionText]` or `[DimensionTextAll]` line without a valid tab member: a missing or misspelled member, or a literal.
+- A tab member named like a tab, ignoring case (`Region region`), used in `[DataEntries]`.
+- A tab with more than 20 members.
+- More than 50 `[ParentDimensionTextAll]` lines, or one that names neither the parent tab nor a child tab.
+
+A `[ParentDimensionTextAll]` line with a missing or unknown tab makes the Delphi version write tab names from outside of an array into the dump file. The port writes an empty name there.
 
 ## Tests
 
-`src/tools/tests/gdx2veda.py` runs gdx2veda on `tests/examples/veda_example.py` and the `.vdd` files in `tests/examples/vdd`, and compares the exit code, stdout and all files written with `tests/output/gdx2veda/<case>`. The golden files come from the Delphi gdx2veda of a GAMS installation. To write them again, for example after adding a case:
+`src/tools/tests/gdx2veda.py` runs gdx2veda on `tests/examples/veda_example.py` and the `.vdd` files in `tests/examples/vdd`, and compares the exit code, stdout and all files written, byte for byte, with `tests/output/gdx2veda/<case>`. The golden files have LF line endings; on Windows the tests expect CRLF. They come from the Delphi gdx2veda of a GAMS installation, except for the cases marked `legacy_aborts`, which cover the differences above. Their golden files come from the port, after the golden script checked that the Delphi version aborts with a failed assertion and that both write the same files and the same stdout up to the last line. To write the golden files again, for example after adding a case, build the port and run on Linux or macOS:
 
 ```sh
 UV_PROJECT_ENVIRONMENT=$PWD/.venv uv run --no-dev --directory src/tools -m tests.gdx2veda_golden

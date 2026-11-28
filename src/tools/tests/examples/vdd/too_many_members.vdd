@@ -1,0 +1,12 @@
+* A tab with more than 20 members. The Delphi gdx2veda fails an assertion,
+* the port stops with an index error.
+[Dimensions]
+Attribute  a
+Region     r
+Process    p
+Period     t
+Big  m1 m2 m3 m4 m5 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m16 m17 m18 m19 m20 m21 m22
+
+[DataEntries]
+CAP   cap   r p t
+COST  cost  m1

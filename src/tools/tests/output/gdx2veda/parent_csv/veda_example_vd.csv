@@ -1,0 +1,9 @@
+"CAP","north","wind","-","2030",0
+"CAP","north","wind","-","2020",10.5
+"CAP","north","coal","-","2020",0
+"CAP","south","gas","-","2030",+1e30
+"CAP","south","solar","-","2025",9999999999
+"CAP","east","wind","-","2030",1.234567890123E-5
+"CAP","east","coal","-","2025",8888888888
+"CAP","east","gas","-","2020",-1e30
+"FLOW","north","coal","elc","-",1

@@ -1,4 +1,4 @@
---- GDX File : Symbols=26 UELs=142
+--- GDX File : Symbols=27 UELs=142
 
 Content of GDX veda_example.gdx dump written to veda_example.csv
 
@@ -29,5 +29,6 @@ Num Typ Dim Count  Name
  24 Var   3     3  act         activity
  25 Var   0     1  z           
  26 Equ   3     2  bal         balance
-              363  GDX record count
-              388  CSV record count (including header)
+ 27 Par   2     2  capacity_by_region_process              symbol with a long name
+              365  GDX record count
+              390  CSV record count (including header)

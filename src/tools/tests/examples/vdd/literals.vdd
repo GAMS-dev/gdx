@@ -1,0 +1,11 @@
+* Literals that are not UELs of the GDX file: gdx2veda reports them, ignores
+* the filter and writes all records
+[Dimensions]
+Attribute  a
+Region     r
+Process    p
+Period     t
+
+[DataEntries]
+CAP   cap  r p /nosuch/
+CAP2  cap  /north/ p t

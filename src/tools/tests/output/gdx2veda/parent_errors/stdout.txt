@@ -1,0 +1,9 @@
+--- GDX File : Symbols=27 UELs=142
+*** [ParentDimension] must come before [ParentSubSets] in line 10: early  rp  Region Process
+*** SetsAllowed: Tab zz is not found
+*** ParentDimensionTextAll: Tab zz is not declared
+*** Unknown dimension zz in line 25: s1  rp  zz Process
+*** Unknown dimension zz in line 26: s2  rp  Region zz
+*** Additional token expected for subset s3
+--- VEDA Cube: Dimensions=4 Entries=1 Text=0 SubSets=4
+--- VEDA Cube: DataRecords=8

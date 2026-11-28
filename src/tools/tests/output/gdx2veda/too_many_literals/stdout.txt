@@ -1,0 +1,4 @@
+--- GDX File : Symbols=27 UELs=142
+*** Too many literals
+--- VEDA Cube: Dimensions=2 Entries=101 Text=0 SubSets=0
+--- VEDA Cube: DataRecords=303

@@ -216,5 +216,13 @@ def create_veda_example(file_path: Path) -> None:
         ),
         description="balance",
     )
+    # A name longer than the columns of the symbol table and the dump file
+    Parameter(
+        m,
+        "capacity_by_region_process",
+        [region, process],
+        records=DataFrame([("north", "wind", 1.5), ("south", "gas", 2.5)]),
+        description="symbol with a long name",
+    )
 
     m.write(file_path, eps_to_zero=False)  # pyright: ignore
