@@ -26,9 +26,10 @@
 #include "vdd.hpp"
 
 #include <algorithm>
-#include <cassert>
 #include <cerrno>
+#include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 
@@ -68,8 +69,8 @@ int NumChildren{};
 OneBasedArray<ParentChildSet, MaxDimension> ParentDimensionText;
 int NumParentDimensionTextSets{};
 
-OneBasedArray<std::string, MaxLiteral> LiteralPool;
-OneBasedArray<int, MaxLiteral> LiteralUel;
+std::vector<std::string> LiteralPool;
+std::vector<int> LiteralUel;
 int NumLiteral{};
 
 DimensionStore dimensionStore;
@@ -96,7 +97,10 @@ std::string ShortString(const std::string &s) {
 
 namespace {
 
-std::ifstream f;
+std::ifstream vddFile;
+// The .vdd file, or standard input for an empty file name like Pascal's
+// Assign(f, '')
+std::istream *vddInput{&vddFile};
 int NumLine{}, NumToken{};
 std::string Token, OrigLine, Line, ExpandedLine;
 constexpr char CharTab{'\t'};
@@ -151,9 +155,10 @@ std::size_t Pos(const char c, const std::string &s) {
   return position == std::string::npos ? 0 : position + 1;
 }
 
-// Delphi's Write(' ':width): pads to the width, but writes at least one blank
+// Delphi's Write(' ':width) writes Abs(width) blanks, but at least one, since
+// a negative width only left-aligns
 std::string Blanks(const int width) {
-  std::string blanks(static_cast<std::size_t>(std::max(width, 1)), ' ');
+  std::string blanks(static_cast<std::size_t>(std::max(std::abs(width), 1)), ' ');
   return blanks;
 }
 
@@ -167,7 +172,7 @@ std::string Liner() {
 
 bool GetLine() {
   NumToken = 0;
-  while (std::getline(f, Line)) {
+  while (std::getline(*vddInput, Line)) {
     NumLine++;
     // Like Delphi's ReadLn, accept CRLF line endings on every platform
     if (!Line.empty() && Line.back() == '\r') {
@@ -431,19 +436,19 @@ bool DimensionStore::NameIsUsed(const std::string &s) {
 
 int DimensionStore::AddName(const std::string &s, const int dim, const int tuple) {
   // Pack dim, tuple into one 32 bit integer
-  const int k{(dim << 16) + tuple};
+  const int k{(dim * 0x10000) + tuple};
 
   // Store string + payload. Like in Delphi, a name that is already stored
   // keeps its payload, and its existing index is returned.
   const int result{StringStore.AddObject(s.c_str(), s.length(), k)};
 
   // Check (debugging)
-  assert(StringStore.IndexOf(s.c_str()) == result);
+  Assert(StringStore.IndexOf(s.c_str()) == result, "StringStore.IndexOf(s.c_str()) == result");
   return result;
 }
 
 bool DimensionStore::AddNewTab(const std::string &s, const int dimension) {
-  assert(NameDimension[dimension] == -1);
+  Assert(NameDimension[dimension] == -1, "NameDimension[dimension] == -1");
   NameDimension[dimension] = AddName(s, dimension, 0);
   const bool result{NameDimension[dimension] != -1};
 
@@ -454,7 +459,7 @@ bool DimensionStore::AddNewTab(const std::string &s, const int dimension) {
 }
 
 bool DimensionStore::AddNewTupleIndex(const std::string &s, const int dimension) {
-  assert(NameDimension[dimension] != -1);
+  Assert(NameDimension[dimension] != -1, "NameDimension[dimension] != -1");
   const int k{GetNumTuple(dimension)};
   const int j{AddName(s, dimension, k + 1)};
   if (j == -1) {
@@ -471,7 +476,7 @@ int DimensionStore::GetTupleIndex(const int h) const {
   }
 
   // The least significant 16 bits as a signed integer (Delphi's SmallInt)
-  return static_cast<std::int16_t>(*StringStore.GetObject(h) & 0xFFFF);
+  return static_cast<std::int16_t>(static_cast<std::uint32_t>(*StringStore.GetObject(h)) & 0xFFFFU);
 }
 
 int DimensionStore::GetDimensionI(const int h) const {
@@ -479,7 +484,7 @@ int DimensionStore::GetDimensionI(const int h) const {
     return 0;
   }
 
-  return *StringStore.GetObject(h) >> 16;
+  return static_cast<int>(static_cast<std::uint32_t>(*StringStore.GetObject(h)) >> 16U);
 }
 
 int DimensionStore::GetDimensionS(const std::string &s) {
@@ -522,16 +527,16 @@ int DimensionStore::EntryList(const int e, const int k) const {
 }
 
 bool DimensionStore::AddEntryList(const int e, const int k, const int j) {
-  assert(static_cast<int>(EntryMap[e].size()) == k - 1);
+  Assert(static_cast<int>(EntryMap[e].size()) == k - 1, "static_cast<int>(EntryMap[e].size()) == k - 1");
   EntryMap[e].push_back(j);
 
   // For debugging
-  assert(EntryList(e, k) == j);
+  Assert(EntryList(e, k) == j, "EntryList(e, k) == j");
   return true;
 }
 
 bool DimensionStore::AddTextList(const int t, const int k, const int j) {
-  assert(static_cast<int>(TextMap[t].size()) == k - 1);
+  Assert(static_cast<int>(TextMap[t].size()) == k - 1, "static_cast<int>(TextMap[t].size()) == k - 1");
   TextMap[t].push_back(j);
   return true;
 }
@@ -541,7 +546,7 @@ int DimensionStore::TextListLength(const int t) const {
 }
 
 std::string DimensionStore::TextList(const int t, const int k) const {
-  assert(k <= TextListLength(t));
+  Assert(k <= TextListLength(t), "k <= TextListLength(t)");
   return GetName(TextMap[t].at(static_cast<std::size_t>(k - 1)));
 }
 
@@ -550,7 +555,7 @@ int DimensionStore::DimensionListLength(const int i) const {
 }
 
 std::string DimensionStore::DimensionList(const int i, const int j) const {
-  assert(j <= DimensionListLength(i));
+  Assert(j <= DimensionListLength(i), "j <= DimensionListLength(i)");
   return GetName(DummyDimension[i].at(static_cast<std::size_t>(j - 1)));
 }
 
@@ -559,7 +564,7 @@ bool DimensionStore::AddSubset(const int subset, const int i, const std::string 
   if (k == -1) {
     return false;
   }
-  assert(i == GetDimensionS(s));
+  Assert(i == GetDimensionS(s), "i == GetDimensionS(s)");
   return subsetList[subset].AddSubset(i, k);
 }
 
@@ -698,12 +703,23 @@ void LoadVdd(const std::string &fn) {
   NumDataEntry = 0;
   NumText = 0;
 
-  f.open(fn);
-  if (!f.is_open()) {
-    const int errorNumber{errno};
-    ReportError("Could not open file: " + fn);
-    ReportError("Msg: " + std::string{std::strerror(errorNumber)});
-    return;
+  if (fn.empty()) {
+    vddInput = &std::cin;
+  } else {
+    // An ifstream opens a directory on POSIX systems, Pascal's Reset does not
+    std::error_code errorCode;
+    if (std::filesystem::is_directory(fn, errorCode)) {
+      ReportError("Could not open file: " + fn);
+      ReportError("Msg: " + std::string{std::strerror(EISDIR)});
+      return;
+    }
+    vddFile.open(fn);
+    if (!vddFile.is_open()) {
+      const int errorNumber{errno};
+      ReportError("Could not open file: " + fn);
+      ReportError("Msg: " + std::string{std::strerror(errorNumber)});
+      return;
+    }
   }
 
   NumSubset = 0;
@@ -918,7 +934,7 @@ void LoadVdd(const std::string &fn) {
       if (Token.empty()) {
         ReportError("Missing GDX name" + Liner());
       }
-      std::size_t dotPosition{Pos('.', Token)};
+      const std::size_t dotPosition{Pos('.', Token)};
       if (dotPosition == 0) {
         GamsName[NumDataEntry] = String63(Token);
         GamsSuff[NumDataEntry] = 0;
@@ -935,12 +951,11 @@ void LoadVdd(const std::string &fn) {
       while (GetExpandedToken()) {
         if (IsLiteral(Token)) {
           if (NumLiteral == MaxLiteral) {
-            // Delphi writes past the end of LiteralPool here
+            // Reported once; Delphi then writes past the end of LiteralPool
             ReportError("Too many literals");
-            continue;
           }
           NumLiteral++;
-          LiteralPool[NumLiteral] = CleanLiteral(Token);
+          LiteralPool.push_back(CleanLiteral(Token));
           i++;
           dimensionStore.AddEntryList(NumDataEntry, i, -NumLiteral);
         } else {
@@ -1089,7 +1104,7 @@ void LoadVdd(const std::string &fn) {
           child = tmp4;
         }
         const int childNo{dimensionStore.GetDimensionS(child)};
-        assert(childNo != 0);
+        Assert(childNo != 0, "childNo != 0");
         if (!dimensionStore.AddSubset(NumSubset, childNo, child)) {
           ReportError("Error in subsets, token=" + Token + Liner());
           // Stops reading the file, like the Delphi version
@@ -1169,7 +1184,7 @@ void DumpVdd(std::ostream &f) {
       const int k{dimensionStore.EntryList(i, j)};
       if (k < 0) {
         // This is a literal
-        f << "  /" << LiteralPool[-k] << '/';
+        f << "  /" << LiteralPool.at(static_cast<std::size_t>(-k - 1)) << '/';
       } else {
         f << "  \"" << dimensionStore.GetName(k) << '"';
       }
@@ -1218,9 +1233,14 @@ void DumpVdd(std::ostream &f) {
     << "[ParentDimensionTextAll]\n"
     << '\n';
   for (int i{1}; i <= NumParentDimensionTextSets; i++) {
+    // A tab that is missing or not declared has the number 0. Delphi reads
+    // outside of NameDimension for it, the port writes an empty name.
+    const auto tabName = [](const int dimension) {
+      return dimension == 0 ? std::string{} : dimensionStore.GetTabName(dimension);
+    };
     f << "   " << ParentDimensionText[i].GamsSetName
-      << ' ' << dimensionStore.GetTabName(ParentDimensionText[i].Index1)
-      << ' ' << dimensionStore.GetTabName(ParentDimensionText[i].Index2)
+      << ' ' << tabName(ParentDimensionText[i].Index1)
+      << ' ' << tabName(ParentDimensionText[i].Index2)
       << '\n';
   }
 

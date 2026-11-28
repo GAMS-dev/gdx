@@ -27,10 +27,10 @@
 
 #include <algorithm>
 #include <array>
-#include <cassert>
 #include <cerrno>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <iomanip>
@@ -332,7 +332,8 @@ std::string FormIndices(const Tuple &x, const int n) {
 }
 
 void CheckLiterals() {
-  for (int i{1}; i <= NumLiteral; i++) {
+  LiteralUel.assign(LiteralPool.size(), 0);
+  for (std::size_t i{}; i < LiteralPool.size(); i++) {
     int en{}, uMap{};
     if (gdxUMFindUEL(PGX, LiteralPool[i].c_str(), &en, &uMap) == 0) {
       ReportError("Literal " + LiteralPool[i] + " not a valid UEL in GDX file");
@@ -475,8 +476,10 @@ int DumpGdx() {
     SyName = GetSymbolName(n, SyDim, SyType);
     MaxSyDim = std::max(SyDim, MaxSyDim);
     SyText = GetSymbolText(n, ElemCount, iDummy);
+    // Write(' ':12 - Length(SyName)): Abs of the width, at least one blank
+    const int padding{std::max(std::abs(12 - static_cast<int>(SyName.length())), 1)};
     std::cout << std::setw(3) << n << ' ' << DataText(SyType) << std::setw(3) << SyDim << std::setw(6) << ElemCount
-              << "  " << SyName << std::string(static_cast<std::size_t>(std::max(12 - static_cast<int>(SyName.length()), 1)), ' ')
+              << "  " << SyName << std::string(static_cast<std::size_t>(padding), ' ')
               << SyText << '\n';
     if (SyType == dt_var || SyType == dt_equ) {
       Cnt1 += MaxSuff * ElemCount;
@@ -580,8 +583,8 @@ void DataLineMapping::Insert(const int dimension, const int tupleIndex, const in
     v[dimension].assign(static_cast<std::size_t>(n), 0);
   }
 
-  assert(tupleIndex <= n);
-  assert(tupleIndex > 0);
+  Assert(tupleIndex <= n, "tupleIndex <= n");
+  Assert(tupleIndex > 0, "tupleIndex > 0");
   v[dimension].at(static_cast<std::size_t>(tupleIndex - 1)) = entryIndex;
 }
 
@@ -631,21 +634,21 @@ std::string HashTuple::Encode(const Tuple &x, const int n) {
   for (int i{1}; i <= n; i++) {
     // Little-endian bytes of the 32 bit integer, like Delphi's Move on x86
     const auto value{static_cast<std::uint32_t>(x[i])};
-    for (int byte{}; byte < 4; byte++) {
-      s += static_cast<char>((value >> (8 * byte)) & 0xFFU);
+    for (unsigned byte{}; byte < 4U; byte++) {
+      s += static_cast<char>((value >> (8U * byte)) & 0xFFU);
     }
   }
   return s;
 }
 
 Tuple HashTuple::Decode(const std::string &s, int &n) {
-  assert(s.length() % 4 == 0);
+  Assert(s.length() % 4 == 0, "s.length() % 4 == 0");
   n = static_cast<int>(s.length() / 4);
   Tuple x;
   for (int i{1}; i <= n; i++) {
     std::uint32_t value{};
     for (std::size_t byte{}; byte < 4; byte++) {
-      value |= static_cast<std::uint32_t>(static_cast<unsigned char>(s.at((4 * static_cast<std::size_t>(i - 1)) + byte))) << (8 * byte);
+      value |= static_cast<std::uint32_t>(static_cast<unsigned char>(s.at((4 * static_cast<std::size_t>(i - 1)) + byte))) << (8U * byte);
     }
     x[i] = static_cast<std::int32_t>(value);
   }
@@ -679,7 +682,7 @@ void HashTuple::QuickSort(int l, int r) { // NOLINT(misc-no-recursion)
   int i{l};
   while (i < r) {
     int j{r};
-    const int p{(l + r) >> 1};
+    const int p{(l + r) / 2};
     const std::string pivot{SortedKey(p)};
     do {
       while (Compare(SortedKey(i), pivot) < 0) {
@@ -817,7 +820,7 @@ Tuple Projection::GetSortedUel(const int dimension, const int i, int &n) {
 int Projection::GetInteger(const int dimension, const int i) const {
   int n{};
   const Tuple x{GetUel(dimension, i, n)};
-  assert(n == 1);
+  Assert(n == 1, "n == 1");
   return x[1];
 }
 
@@ -830,7 +833,7 @@ int Projection::FindUel(const int dimension, const Tuple &x, const int n, int &m
 }
 
 void Projection::SetText(const int dimension, const int i, const int t) {
-  assert(i >= 1);
+  Assert(i >= 1, "i >= 1");
   tabs[dimension].SetText(i, t);
 }
 
@@ -859,7 +862,7 @@ int main(const int argc, const char *argv[]) {
     return i < argc ? std::string{argv[i]} : std::string{};
   };
 
-  library::AuditLine auditLine{"GMS2VEDA"};
+  const library::AuditLine auditLine{"GMS2VEDA"};
   if (utils::sameText(paramStr(1), "AUDIT")) {
     std::cout << auditLine.getAuditLine() << '\n';
     return 0;
@@ -1007,7 +1010,7 @@ int main(const int argc, const char *argv[]) {
     // We allow multiple dimensions now. Instead let's make sure the dimension
     // of GamsText[i] is the same as the number of indices in the text map.
     const int k{dimensionStore.TextListLength(i)};
-    assert(k >= 1);
+    Assert(k >= 1, "k >= 1");
     if (!ExpandMap[i] && SyDim != k) {
       ReportError("Dimension mismatch: Dim(" + GamsText[i] + ")=" + std::to_string(SyDim) + "  Dim in [DimensionText]=" + std::to_string(k));
       continue;
@@ -1175,7 +1178,7 @@ int main(const int argc, const char *argv[]) {
     for (int k{1}; k <= SyDim; k++) {
       const int h{dimensionStore.EntryList(i, k)};
       if (h < 0) {
-        LiteralFilter[k] = LiteralUel[-h];
+        LiteralFilter[k] = LiteralUel.at(static_cast<std::size_t>(-h - 1));
       } else {
         dataLineMapping.Insert(dimensionStore.GetDimensionI(h), dimensionStore.GetTupleIndex(h), k);
       }
@@ -1324,9 +1327,9 @@ int main(const int argc, const char *argv[]) {
     }
     for (int j{1}; j <= SyDim; j++) {
       const int k{dimensionStore.GetHash(dimensionStore.TextList(i, j))};
-      assert(IndexMapping[j] == -1);
+      Assert(IndexMapping[j] == -1, "IndexMapping[j] == -1");
       IndexMapping[j] = dimensionStore.GetTupleIndex(k);
-      assert(IndexMapping[j] > 0);
+      Assert(IndexMapping[j] > 0, "IndexMapping[j] > 0");
     }
 
     const int uelLength{dimensionStore.GetNumTuple(dimensionNumber)};
@@ -1358,7 +1361,7 @@ int main(const int argc, const char *argv[]) {
   // Run over child dimensions. Parents and children are one dimensional.
   for (int i{1}; i <= NumParentDimensionTextSets; i++) {
     const int dimensionNumber{ParentDimensionText[i].Child};
-    assert(dimensionStore.GetNumTuple(dimensionNumber) == 1);
+    Assert(dimensionStore.GetNumTuple(dimensionNumber) == 1, "dimensionStore.GetNumTuple(dimensionNumber) == 1");
 
     // Find the 2d GAMS set
     gdxFindSymbol(PGX, ParentDimensionText[i].GamsSetName.c_str(), &SyNr);
@@ -1653,12 +1656,20 @@ int main(const int argc, const char *argv[]) {
 } // namespace gdx2veda
 
 int main(const int argc, const char *argv[]) {
-  // The bounds checks of OneBasedArray throw where the Delphi version reads
-  // or writes outside of an array
+  // The Delphi version aborts on a failed assertion, and reads or writes
+  // outside of an array on some faulty .vdd files. The port stops with an
+  // internal error and exit code 1 instead. The messages don't use what() of
+  // the standard library exceptions, which differs between platforms.
   try {
     return gdx2veda::main(argc, argv);
-  } catch (const std::exception &exception) {
-    std::cout << "*** Internal error: " << exception.what() << '\n';
-    return 1;
+  } catch (const gdx2veda::AssertionFailure &exception) {
+    std::cout << "*** Internal error: Assertion failure (" << exception.what() << ")\n";
+  } catch (const std::out_of_range &) {
+    std::cout << "*** Internal error: Index out of range\n";
+  } catch (const std::bad_alloc &) {
+    std::cout << "*** Internal error: Out of memory\n";
+  } catch (const std::exception &) {
+    std::cout << "*** Internal error\n";
   }
+  return 1;
 }

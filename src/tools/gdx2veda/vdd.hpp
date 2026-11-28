@@ -31,6 +31,7 @@
 #include <array>
 #include <cstdint>
 #include <ostream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -275,10 +276,26 @@ struct ParentChildSet {
 extern OneBasedArray<ParentChildSet, MaxDimension> ParentDimensionText;
 extern int NumParentDimensionTextSets;
 
+// Delphi reports more than MaxLiteral literals as an error but keeps them, so
+// the literals are vectors: literal i (1..NumLiteral) is at index i - 1.
 constexpr int MaxLiteral{100};
-extern OneBasedArray<std::string, MaxLiteral> LiteralPool;
-extern OneBasedArray<int, MaxLiteral> LiteralUel;
+extern std::vector<std::string> LiteralPool;
+extern std::vector<int> LiteralUel;
 extern int NumLiteral;
+
+// The Delphi gdx2veda is built with assertions, and some of them fail on
+// faulty .vdd files. Assert stays active in all builds and throws; main
+// reports it as an internal error with exit code 1.
+class AssertionFailure : public std::runtime_error {
+public:
+  using std::runtime_error::runtime_error;
+};
+
+inline void Assert(const bool condition, const char *expression) {
+  if (!condition) {
+    throw AssertionFailure{expression};
+  }
+}
 
 void VddHelp();
 void LoadVdd(const std::string &fn);
