@@ -163,9 +163,12 @@ void WriteDataLine() {
   }
 }
 
-void WriteVedaLine() {
+// Appends to the line instead of writing to the stream: many small writes to
+// an ofstream are slow with MSVC, which locks the file for each of them
+void WriteVedaLine(std::string &line) {
   for (int i{1}; i <= NumDimension; i++) {
-    f << DataLine[i] << ',';
+    line += DataLine[i];
+    line += ',';
   }
 }
 
@@ -195,17 +198,17 @@ bool IsASpecialValue(const double v, std::string &mappedValue, bool &isAString) 
   return true;
 }
 
-void WriteValue(std::ostream &stream, const double v) {
+void WriteValue(std::string &line, const double v) {
   std::string mappedValue;
   bool isAString{};
   if (IsASpecialValue(v, mappedValue, isAString)) {
     if (isAString) {
-      stream << ShortString('"' + mappedValue + '"');
+      line += ShortString('"' + mappedValue + '"');
     } else {
-      stream << mappedValue;
+      line += mappedValue;
     }
   } else {
-    stream << gdlib::strutilx::DblToStr(v);
+    line += gdlib::strutilx::DblToStr(v);
   }
 }
 
@@ -1170,6 +1173,10 @@ int main(const int argc, const char *argv[]) {
   //
   // EK: For every dimension/tab we need a hash table.
   // Some dimensions/tabs have tuples.
+  //
+  // Each .vd line is built in this string and written at once. Reusing the
+  // string avoids an allocation per line.
+  std::string line;
   for (int i{1}; i <= NumDataEntry; i++) {
     gdxFindSymbol(PGX, GamsName[i].c_str(), &SyNr);
     SyName = GetSymbolName(SyNr, SyDim, SyType);
@@ -1228,26 +1235,28 @@ int main(const int argc, const char *argv[]) {
 
       dataLineMapping.WriteDataLines(Indices);
 
-      WriteVedaLine();
+      line.clear();
+      WriteVedaLine(line);
 
       if (options.ValueDim == 2) {
         if (j == 5) {
-          WriteValue(f, Values[GMS_VAL_LEVEL]);
+          WriteValue(line, Values[GMS_VAL_LEVEL]);
         } else {
-          WriteValue(f, Values[j - 1]);
+          WriteValue(line, Values[j - 1]);
         }
-        f << ',';
+        line += ',';
         if (j == 5 && (SyType == dt_equ || SyType == dt_var)) {
-          WriteValue(f, Values[GMS_VAL_MARGINAL]);
+          WriteValue(line, Values[GMS_VAL_MARGINAL]);
         } else {
-          WriteValue(f, 0.0);
+          WriteValue(line, 0.0);
         }
       } else {
         // The suffix lm writes the scale
-        WriteValue(f, Values[j - 1]);
+        WriteValue(line, Values[j - 1]);
       }
 
-      f << '\n';
+      line += '\n';
+      f.write(line.data(), static_cast<std::streamsize>(line.size()));
     }
   }
   if (!CloseFile(f, FnVeda)) {
