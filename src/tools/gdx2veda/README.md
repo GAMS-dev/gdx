@@ -97,3 +97,12 @@ A `[ParentDimensionTextAll]` line with a missing or unknown tab makes the Delphi
 ```sh
 UV_PROJECT_ENVIRONMENT=$PWD/.venv uv run --no-dev --directory src/tools -m tests.gdx2veda_golden
 ```
+
+## Benchmark
+
+`tests/benchmarks/examples.py` compares gdx2veda with the Delphi gdx2veda on `PATH` using `hyperfine`, like the other tools: once with `full.vdd` on the small test example, and once with `tests/benchmarks/veda_large.vdd` on `tests/examples/veda_large_example.py`, a TIMES-like GDX file with about a million activity records. Both versions write identical files for it. The results go to `tests/results/gdx2veda.md` and `gdx2veda_large.md`. Build with `-DCMAKE_BUILD_TYPE=Release` first, as CI does; the script warns otherwise, since an unoptimized build makes the C++ timings too slow.
+
+```sh
+cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build
+UV_PROJECT_ENVIRONMENT=$PWD/.venv uv run --no-dev --directory src/tools -m tests.benchmarks.examples
+```
