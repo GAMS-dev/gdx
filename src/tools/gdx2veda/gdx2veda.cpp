@@ -424,6 +424,17 @@ bool OpenFile(std::ofstream &stream, const std::string &fileName, const std::str
   return true;
 }
 
+// Closes the stream and reports a failed write or close. The Delphi version
+// stops with an I/O error in this case.
+bool CloseFile(std::ofstream &stream, const std::string &fileName) {
+  stream.close();
+  if (stream.fail()) {
+    ReportError("Could not write file: " + fileName);
+    return false;
+  }
+  return true;
+}
+
 std::string_view DataText(const int type) {
   switch (type) {
   case dt_set:
@@ -560,10 +571,10 @@ int DumpGdx() {
       break;
     }
   }
-  f.close();
+  const bool written{CloseFile(f, FnVeda)};
   gdxClose(PGX);
   gdxFree(&PGX);
-  return 0;
+  return written ? 0 : 1;
 }
 
 void DataLineMapping::Clear() {
@@ -1133,7 +1144,9 @@ int main(const int argc, const char *argv[]) {
   }
 
   if (options.format == Format::FormatCSV) {
-    f.close();
+    if (!CloseFile(f, FnVedaH)) {
+      return 1;
+    }
     FnVeda = gdlib::strutilx::ChangeFileExtEx(RunId + "_vd", ".csv");
     if (!OpenFile(f, FnVeda, FnVeda)) {
       return 1;
@@ -1237,7 +1250,9 @@ int main(const int argc, const char *argv[]) {
       f << '\n';
     }
   }
-  f.close();
+  if (!CloseFile(f, FnVeda)) {
+    return 1;
+  }
 
   // Now we write the .vde file (elements/explanatory text file)
   //
@@ -1644,10 +1659,14 @@ int main(const int argc, const char *argv[]) {
     }
   }
 
-  f.close();
+  if (!CloseFile(f, FnVde)) {
+    return 1;
+  }
   std::cout << "--- VEDA Cube: TextRecords=" << CntTxt << '\n';
 
-  g.close();
+  if (!CloseFile(g, FnVds)) {
+    return 1;
+  }
   std::cout << "--- VEDA Cube: SubSRecords=" << CntSub << '\n';
 
   return 0;
