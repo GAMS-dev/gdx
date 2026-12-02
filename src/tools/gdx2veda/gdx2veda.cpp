@@ -88,8 +88,6 @@ Tuple IndexMapping;
 gdxSVals_t SpecialValues{};
 OneBasedArray<int, GMS_MAX_INDEX_DIM> LiteralFilter;
 
-} // namespace
-
 // Pascal's Round rounds halfway cases to even, like std::nearbyint with the
 // default rounding mode
 int Round(const double v) {
@@ -163,9 +161,12 @@ void WriteDataLine() {
   }
 }
 
-void WriteVedaLine() {
+// Appends to the line instead of writing to the stream: many small writes to
+// an ofstream are slow with MSVC, which locks the file for each of them
+void WriteVedaLine(std::string &line) {
   for (int i{1}; i <= NumDimension; i++) {
-    f << DataLine[i] << ',';
+    line += DataLine[i];
+    line += ',';
   }
 }
 
@@ -195,17 +196,17 @@ bool IsASpecialValue(const double v, std::string &mappedValue, bool &isAString) 
   return true;
 }
 
-void WriteValue(std::ostream &stream, const double v) {
+void WriteValue(std::string &line, const double v) {
   std::string mappedValue;
   bool isAString{};
   if (IsASpecialValue(v, mappedValue, isAString)) {
     if (isAString) {
-      stream << ShortString('"' + mappedValue + '"');
+      line += ShortString('"' + mappedValue + '"');
     } else {
-      stream << mappedValue;
+      line += mappedValue;
     }
   } else {
-    stream << gdlib::strutilx::DblToStr(v);
+    line += gdlib::strutilx::DblToStr(v);
   }
 }
 
@@ -424,6 +425,17 @@ bool OpenFile(std::ofstream &stream, const std::string &fileName, const std::str
   return true;
 }
 
+// Closes the stream and reports a failed write or close. The Delphi version
+// stops with an I/O error in this case.
+bool CloseFile(std::ofstream &stream, const std::string &fileName) {
+  stream.close();
+  if (stream.fail()) {
+    ReportError("Could not write file: " + fileName);
+    return false;
+  }
+  return true;
+}
+
 std::string_view DataText(const int type) {
   switch (type) {
   case dt_set:
@@ -560,11 +572,13 @@ int DumpGdx() {
       break;
     }
   }
-  f.close();
+  const bool written{CloseFile(f, FnVeda)};
   gdxClose(PGX);
   gdxFree(&PGX);
-  return 0;
+  return written ? 0 : 1;
 }
+
+} // namespace
 
 void DataLineMapping::Clear() {
   for (int i{1}; i <= MaxDimension; i++) {
@@ -1133,7 +1147,9 @@ int main(const int argc, const char *argv[]) {
   }
 
   if (options.format == Format::FormatCSV) {
-    f.close();
+    if (!CloseFile(f, FnVedaH)) {
+      return 1;
+    }
     FnVeda = gdlib::strutilx::ChangeFileExtEx(RunId + "_vd", ".csv");
     if (!OpenFile(f, FnVeda, FnVeda)) {
       return 1;
@@ -1157,6 +1173,10 @@ int main(const int argc, const char *argv[]) {
   //
   // EK: For every dimension/tab we need a hash table.
   // Some dimensions/tabs have tuples.
+  //
+  // Each .vd line is built in this string and written at once. Reusing the
+  // string avoids an allocation per line.
+  std::string line;
   for (int i{1}; i <= NumDataEntry; i++) {
     gdxFindSymbol(PGX, GamsName[i].c_str(), &SyNr);
     SyName = GetSymbolName(SyNr, SyDim, SyType);
@@ -1215,29 +1235,33 @@ int main(const int argc, const char *argv[]) {
 
       dataLineMapping.WriteDataLines(Indices);
 
-      WriteVedaLine();
+      line.clear();
+      WriteVedaLine(line);
 
       if (options.ValueDim == 2) {
         if (j == 5) {
-          WriteValue(f, Values[GMS_VAL_LEVEL]);
+          WriteValue(line, Values[GMS_VAL_LEVEL]);
         } else {
-          WriteValue(f, Values[j - 1]);
+          WriteValue(line, Values[j - 1]);
         }
-        f << ',';
+        line += ',';
         if (j == 5 && (SyType == dt_equ || SyType == dt_var)) {
-          WriteValue(f, Values[GMS_VAL_MARGINAL]);
+          WriteValue(line, Values[GMS_VAL_MARGINAL]);
         } else {
-          WriteValue(f, 0.0);
+          WriteValue(line, 0.0);
         }
       } else {
         // The suffix lm writes the scale
-        WriteValue(f, Values[j - 1]);
+        WriteValue(line, Values[j - 1]);
       }
 
-      f << '\n';
+      line += '\n';
+      f.write(line.data(), static_cast<std::streamsize>(line.size()));
     }
   }
-  f.close();
+  if (!CloseFile(f, FnVeda)) {
+    return 1;
+  }
 
   // Now we write the .vde file (elements/explanatory text file)
   //
@@ -1644,10 +1668,14 @@ int main(const int argc, const char *argv[]) {
     }
   }
 
-  f.close();
+  if (!CloseFile(f, FnVde)) {
+    return 1;
+  }
   std::cout << "--- VEDA Cube: TextRecords=" << CntTxt << '\n';
 
-  g.close();
+  if (!CloseFile(g, FnVds)) {
+    return 1;
+  }
   std::cout << "--- VEDA Cube: SubSRecords=" << CntSub << '\n';
 
   return 0;
