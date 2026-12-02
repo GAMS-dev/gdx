@@ -1,4 +1,7 @@
 ---
+- 7.12.3:
+    - GDX tools
+      - gdxdiff can now write its output file to another file system than the working directory. It used to fail with "Could not rename" and leave the temporary file `tmpdifffile1.gdx` behind.
 - 7.12.2:
     - Fixed floating point exception handling being a no-op on x86_64; MXCSR is now also taken into account on Intel macOS.
     - Fixed an inverted condition in `TXStrHashList::GetSortedStr` that returned unsorted results.
