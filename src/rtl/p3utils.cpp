@@ -2404,7 +2404,7 @@ T_P3SOCKET p3SockCreateConnectedClient( int port )
    SOCKADDR_IN addr {};
    std::memset( &addr, 0, sizeof( addr ) );
    addr.sin_family = AF_INET;
-   InetPtonA( AF_INET, "127.0.0.1", &addr.sin_addr );
+   addr.sin_addr.s_addr = htonl( INADDR_LOOPBACK );
    addr.sin_port = htons( port );
    if( connect( s, reinterpret_cast<SOCKADDR *>( &addr ), sizeof( addr ) ) == SOCKET_ERROR )
    {
@@ -2769,9 +2769,7 @@ T_P3SOCKET p3SockCreateServerSocket( int port, int *retCode )
    SOCKADDR_IN addr;
    (void) std::memset( &addr, 0, sizeof( addr ) );
    addr.sin_family = AF_INET;
-   // Use inet_pton() or InetPton() instead or define _WINSOCK_DEPRECATED_NO_WARNINGS to disable deprecated API warnings
-   addr.sin_addr.s_addr = inet_addr( "127.0.0.1" );
-   //InetPtonA( AF_INET, "127.0.0.1", &addr );
+   addr.sin_addr.s_addr = htonl( INADDR_LOOPBACK );
    addr.sin_port = htons( port );
    int rc { bind( acceptSocket, reinterpret_cast<SOCKADDR *>( &addr ), sizeof( addr ) ) };
    if( rc == SOCKET_ERROR )
