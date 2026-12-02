@@ -33,6 +33,7 @@
 #include <map>
 #include <memory>
 #include <sstream>
+#include <string>
 
 #include "gdlib/gmsobj.hpp"
 #include "gdlib/strhash.hpp"
@@ -58,7 +59,7 @@ using tvarvaltype = std::uint8_t;
 
 namespace gdlib = GDX_NS gdlib;
 
-library::ShortString DiffTmpName;
+std::string DiffTmpName;
 gdxHandle_t PGX1, PGX2, PGXDIF;
 bool diffUELsRegistered;
 // TODO: Use the correct type instead of nullptr type?
@@ -1011,9 +1012,11 @@ int main(const int argc, const char *argv[]) {
     FatalError("Unable to load GDX library: " + S2, static_cast<int>(ErrorCode::ERR_LOADDLL));
   }
 
-  // Temporary file name
+  // Temporary file name, in the directory of the output file so that renaming
+  // it to the output file never has to cross file systems
+  const std::string DiffFileDir{gdlib::strutilx::ExtractFilePathEx(DiffFileName.string())};
   for (int N{1}; N <= std::numeric_limits<int>::max(); N++) {
-    DiffTmpName = "tmpdifffile" + std::to_string(N) + ".gdx";
+    DiffTmpName = DiffFileDir + "tmpdifffile" + std::to_string(N) + ".gdx";
     if (!rtl::sysutils_p3::FileExists(DiffTmpName)) {
       break;
     }
@@ -1164,16 +1167,17 @@ int main(const int argc, const char *argv[]) {
   gdxFree(&PGX2);
 
   int ExitCode{};
+  std::string OutputName{DiffFileName.string()};
   if (!RenameOK) {
     std::cout << "Could not rename " << DiffTmpName << " to " << DiffFileName << '\n';
-    DiffFileName = DiffTmpName;
+    OutputName = DiffTmpName;
     ExitCode = static_cast<int>(ErrorCode::ERR_RENAME);
   }
-  std::cout << "Output: " << DiffFileName << '\n';
+  std::cout << "Output: " << OutputName << '\n';
 
   // UnloadGDXLibrary;
   if (UsingIDE) {
-    std::cout << "GDXDiff file written: " << DiffFileName << "[FIL:\"" << DiffFileName << "\",0,0]\n";
+    std::cout << "GDXDiff file written: " << OutputName << "[FIL:\"" << OutputName << "\",0,0]\n";
   }
   std::cout << "GDXDiff finished\n";
   // FreeAndNil(UELTable);

@@ -1,5 +1,6 @@
 import os
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -1234,5 +1235,42 @@ class TestGdxDiff(unittest.TestCase):
             ]
         }
         self.check_gdx_file(symbols)
+
+    def test_diff_file_in_other_directory(self) -> None:
+        # gdxdiff writes a temporary file and renames it to the diff file, which
+        # can't cross file systems. Where /dev/shm exists (Linux), it is a tmpfs
+        # and thus usually on another file system than the working directory.
+        shared_memory_directory = Path("/dev/shm")
+        diff_file_parent = (
+            shared_memory_directory if shared_memory_directory.is_dir() else None
+        )
+        with (
+            tempfile.TemporaryDirectory() as working_directory,
+            tempfile.TemporaryDirectory(dir=diff_file_parent) as diff_file_directory,
+        ):
+            diff_file_path = Path(diff_file_directory) / "diff_file.gdx"
+            output = run_executable(
+                self.EXECUTABLE_NAME,
+                [
+                    self.FILE_PATHS["small_example"],
+                    self.FILE_PATHS["full_example"],
+                    diff_file_path,
+                ],
+                working_directory=Path(working_directory),
+            )
+
+            self.assertEqual(output.stderr, "")
+            self.assertEqual(output.returncode, 1)
+            self.assertIn(f"Output: {diff_file_path}", output.stdout.splitlines())
+            self.assertEqual(os.listdir(working_directory), [])
+            self.assertEqual(os.listdir(diff_file_directory), [diff_file_path.name])
+
+            symbols: GamsSymbols = {
+                "FilesCompared": [
+                    ["File1", self.FILE_PATHS["small_example"]],
+                    ["File2", self.FILE_PATHS["full_example"]],
+                ]
+            }
+            check_gdx_file(self, self.EXECUTABLE_NAME, diff_file_path, symbols)
 
     # TODO: Test the MatrixFile option as well
