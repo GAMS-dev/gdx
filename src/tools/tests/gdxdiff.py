@@ -1273,4 +1273,23 @@ class TestGdxDiff(unittest.TestCase):
             }
             check_gdx_file(self, self.EXECUTABLE_NAME, diff_file_path, symbols)
 
+    def test_diff_file_named_like_temporary_file(self) -> None:
+        # The temporary file must not be the diff file itself, which is deleted
+        # before the temporary file is renamed to it
+        with tempfile.TemporaryDirectory() as diff_file_directory:
+            diff_file_path = Path(diff_file_directory) / "tmpdifffile1.gdx"
+            output = run_executable(
+                self.EXECUTABLE_NAME,
+                [
+                    self.FILE_PATHS["small_example"],
+                    self.FILE_PATHS["full_example"],
+                    diff_file_path,
+                ],
+            )
+
+            self.assertEqual(output.stderr, "")
+            self.assertEqual(output.returncode, 1)
+            self.assertIn(f"Output: {diff_file_path}", output.stdout.splitlines())
+            self.assertEqual(os.listdir(diff_file_directory), [diff_file_path.name])
+
     # TODO: Test the MatrixFile option as well

@@ -1015,9 +1015,14 @@ int main(const int argc, const char *argv[]) {
   // Temporary file name, in the directory of the output file so that renaming
   // it to the output file never has to cross file systems
   const std::string DiffFileDir{gdlib::strutilx::ExtractFilePathEx(DiffFileName.string())};
+  const std::string DiffFileBaseName{gdlib::strutilx::ExtractFileNameEx(DiffFileName.string())};
   for (int N{1}; N <= std::numeric_limits<int>::max(); N++) {
-    DiffTmpName = DiffFileDir + "tmpdifffile" + std::to_string(N) + ".gdx";
-    if (!rtl::sysutils_p3::FileExists(DiffTmpName)) {
+    const std::string TmpBaseName{"tmpdifffile" + std::to_string(N) + ".gdx"};
+    DiffTmpName = DiffFileDir + TmpBaseName;
+    // Skip the output file itself, which is deleted before the rename. Compared
+    // case-insensitively because file systems may be (Windows, macOS by default)
+    if (!rtl::sysutils_p3::SameText(TmpBaseName, DiffFileBaseName) &&
+        !rtl::sysutils_p3::FileExists(DiffTmpName)) {
       break;
     }
   }
