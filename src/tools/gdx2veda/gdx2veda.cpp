@@ -88,8 +88,6 @@ Tuple IndexMapping;
 gdxSVals_t SpecialValues{};
 OneBasedArray<int, GMS_MAX_INDEX_DIM> LiteralFilter;
 
-} // namespace
-
 // Pascal's Round rounds halfway cases to even, like std::nearbyint with the
 // default rounding mode
 int Round(const double v) {
@@ -579,6 +577,8 @@ int DumpGdx() {
   gdxFree(&PGX);
   return written ? 0 : 1;
 }
+
+} // namespace
 
 void DataLineMapping::Clear() {
   for (int i{1}; i <= MaxDimension; i++) {

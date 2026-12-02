@@ -120,8 +120,6 @@ enum class Section : std::uint8_t {
   OptionSection,
 };
 
-} // namespace
-
 // Delphi's String[63]
 std::string String63(const std::string &s) {
   constexpr std::size_t maxLength{63};
@@ -406,6 +404,8 @@ std::string CleanLiteral(std::string s) {
   }
   return s;
 }
+
+} // namespace
 
 bool SubsetList::AddSubset(const int i, const int k) {
   if (!assigned) {
