@@ -25,6 +25,7 @@
 
 #include "p3utils.hpp"
 #include "../doctest.hpp"
+#include <array>
 #include <iostream>
 #include <string>
 
@@ -311,6 +312,56 @@ TEST_CASE( "Test p3StandardLocations" )
 #endif
 #endif
 }
+
+#if defined( __IN_CPPMEX__ )// the socket functions are only built for CPPMEX
+TEST_CASE( "Test socket client connects to a local server and exchanges data" )
+{
+   REQUIRE_FALSE( p3SockStartUp() );
+   T_P3SOCKET srv { p3SockCreateServerSocket( 0 ) };// any free port
+   REQUIRE_FALSE( p3SockIsInvalid( srv ) );
+   int res {};
+   const int port { p3SockGetPort( srv, res ) };
+   REQUIRE( port > 0 );
+
+   T_P3SOCKET client { p3SockCreateConnectedClient( port ) };
+   REQUIRE_FALSE( p3SockIsInvalid( client ) );
+   T_P3SOCKET conn { p3SockAcceptClientConn( srv, 5000 ) };
+   REQUIRE_FALSE( p3SockIsInvalid( conn ) );
+
+   std::array<char, 16> buf {};
+   const auto transfer = [&]( const T_P3SOCKET from, const T_P3SOCKET to, const std::string &msg ) {
+      REQUIRE( p3SockSend( from, msg.data(), static_cast<int>( msg.size() ), res ) );
+      REQUIRE_EQ( static_cast<int>( msg.size() ), res );
+      REQUIRE( p3SockRecvTimeout( to, buf.data(), static_cast<int>( buf.size() ), res, 5000 ) );
+      REQUIRE_EQ( static_cast<int>( msg.size() ), res );
+      CHECK_EQ( msg, std::string( buf.data(), res ) );
+   };
+   transfer( client, conn, "ping"s );
+   transfer( conn, client, "pong"s );
+
+   p3SockClose( conn );
+   p3SockClose( client );
+   p3SockClose( srv );
+   p3SockCleanUp();
+}
+
+TEST_CASE( "Test socket client fails when no server listens on the port" )
+{
+   REQUIRE_FALSE( p3SockStartUp() );
+   T_P3SOCKET srv { p3SockCreateServerSocket( 0 ) };
+   REQUIRE_FALSE( p3SockIsInvalid( srv ) );
+   int res {};
+   const int port { p3SockGetPort( srv, res ) };
+   REQUIRE( port > 0 );
+   p3SockClose( srv );// nobody listens on this port anymore
+
+   T_P3SOCKET client { p3SockCreateConnectedClient( port ) };
+   CHECK( p3SockIsInvalid( client ) );
+   if( !p3SockIsInvalid( client ) )
+      p3SockClose( client );
+   p3SockCleanUp();
+}
+#endif
 
 
 TEST_SUITE_END();
