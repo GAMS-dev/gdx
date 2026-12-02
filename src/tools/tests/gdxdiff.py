@@ -1240,9 +1240,14 @@ class TestGdxDiff(unittest.TestCase):
         # gdxdiff writes a temporary file and renames it to the diff file, which
         # can't cross file systems. Where /dev/shm exists (Linux), it is a tmpfs
         # and thus usually on another file system than the working directory.
+        # Falls back to the default temporary directory if /dev/shm is missing or
+        # not writable (e.g., in some containers).
         shared_memory_directory = Path("/dev/shm")
         diff_file_parent = (
-            shared_memory_directory if shared_memory_directory.is_dir() else None
+            shared_memory_directory
+            if shared_memory_directory.is_dir()
+            and os.access(shared_memory_directory, os.W_OK | os.X_OK)
+            else None
         )
         with (
             tempfile.TemporaryDirectory() as working_directory,
