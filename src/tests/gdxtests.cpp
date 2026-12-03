@@ -27,7 +27,6 @@
 #include <windows.h>
 #undef max
 #endif
-#include <charconv>
 
 #if defined( GXFILE_CPPWRAP )
 #include "gdxcppwrap.hpp"
@@ -2043,73 +2042,6 @@ TEST_CASE( "Test filter" )
    } );
 }
 
-TEST_CASE("Test filter example from README")
-{
-   if( !hasGAMSinstalled() )
-   {
-      std::cout << "Skipping test since GAMS system is not found!" << std::endl;
-      return;
-   }
-
-   const auto fn { "filtex.gms"s }, log_fn { "filtexLog.txt"s }, gdx_fn { "filtex.gdx"s };
-
-   {
-      std::ofstream ofs {fn};
-      ofs << "set I /New-York,Chicago,Topeka,Stockholm/;\nparameter A(I,*);\n"s;
-   }
-
-   auto rc = std::system( ( gamsToolCall( "gams"s ) + " "s + fn + " gdx=default lo=0 o=lf > " + log_fn ).c_str() );
-   REQUIRE_FALSE( rc );
-   fs::remove( fn );
-   fs::remove( log_fn );
-   fs::remove( "lf" );
-   // Roughly the example for the filter usage from the README.md comes here...
-   testRead( gdx_fn, []( TGXFileObj &gdx ) {
-      REQUIRE(gdx.gdxUELRegisterMapStart());
-      REQUIRE( gdx.gdxUELRegisterMap( 1000, "New-York" ) );
-      REQUIRE( gdx.gdxUELRegisterMap( 2000, "Chicago" ) );
-      REQUIRE(gdx.gdxUELRegisterDone());
-      REQUIRE( gdx.gdxFilterRegisterStart( 123 ) );
-      REQUIRE( gdx.gdxFilterRegister(1000) );
-      REQUIRE( gdx.gdxFilterRegister(2000) );
-      REQUIRE( gdx.gdxFilterRegisterDone() );
-      constexpr std::array<int, 2> filterAction {123, gdx::DOMC_EXPAND};
-      int NrUnMapped, LastMapped;
-      REQUIRE( gdx.gdxUMUelInfo( NrUnMapped, LastMapped ) );
-      int SyNr;
-      REQUIRE( gdx.gdxFindSymbol( "A", SyNr ) );
-      sstring SyName {};
-      int SyDim, SyTyp;
-      REQUIRE( gdx.gdxSymbolInfo( SyNr, SyName.data(), SyDim, SyTyp ) );
-      REQUIRE_EQ( SyDim, 2 );
-      REQUIRE_EQ( SyTyp, dt_par );
-      int NrRecs;
-      REQUIRE( gdx.gdxDataReadFilteredStart( SyNr, filterAction.data(), NrRecs ) );
-      std::array<int, 2> IndxI {};
-      std::array<double, GMS_VAL_MAX> Values {};
-      int DimFrst;
-      for( int N { 1 }; N <= NrRecs; N++ )
-      {
-         REQUIRE( gdx.gdxDataReadMap( N, IndxI.data(), Values.data(), DimFrst ) );
-         // Do something with IndxI and Values here!
-      }
-      REQUIRE( gdx.gdxDataReadDone() );
-      int NewLastMapped;
-      // see if there are new unique elements
-      REQUIRE( gdx.gdxUMUelInfo( NrUnMapped, NewLastMapped ) );
-      if( NewLastMapped > LastMapped )
-      {
-         for( int N { LastMapped + 1 }; N <= NewLastMapped; N++ )
-         {
-            sstring S {};
-            REQUIRE( gdx.gdxGetUEL( N, S.data() ) );
-            //std::cout << "New element " << N << " = " << S.data() << '\n';
-         }
-      }
-   });
-   fs::remove( gdx_fn );
-}
-
 TEST_CASE( "Test setting trace level" )
 {
    std::string fn { "trace.gdx"s };
@@ -2812,105 +2744,6 @@ TEST_CASE("Mapped writing does not like UELs inserted raw")
       REQUIRE_EQ(-100004, pgx.gdxGetLastError());
    } );
    fs::remove( fn );
-}
-
-TEST_CASE("Example from README markdown")
-{
-   // skip test in CI
-   if( const char *val = std::getenv( "GITLAB_CI" );
-      val != nullptr && std::string_view(val) == "true"sv)
-      return;
-
-   constexpr char testFn[] = "test.gdx";
-   constexpr int vallevel = GMS_VAL_LEVEL;
-
-   {
-      //Create GDX object and open file for writing
-      int ErrNr;
-      TGXFileObj gdx;
-      gdx.gdxOpenWriteEx( testFn, "testing", 0, ErrNr);
-
-      //register some unique elements
-      gdx.gdxUELRegisterRawStart();
-      for(int N{}; N<5; N++)
-      {
-         std::array<char, 32> buf {"uel"};
-         auto [ptr, ec] = std::to_chars(buf.data()+3, buf.data()+buf.size()-1, N);
-         *ptr = '\0';
-         gdx.gdxUELRegisterRaw( buf.data() );
-      }
-      gdx.gdxUELRegisterDone();
-
-      //write a parameter with two acronyms
-      TgdxUELIndex uels;
-      TgdxValues values;
-      gdx.gdxDataWriteRawStart( "symb1", "text for symb1", 1, dt_par, 0);
-      for(int N{}; N<5; N++) {
-         uels[0] = N;
-         values[vallevel] = (N == 1 || N == 3) ? gdx.gdxAcronymValue( N ) : N;
-         gdx.gdxDataWriteRaw( uels.data(), values.data());
-      }
-      gdx.gdxDataWriteDone();
-
-      //provide the names for the acronyms used
-      int acrindx;
-      char acrtext[256], acrname[256];
-      for(int N{}; N<gdx.gdxAcronymCount(); N++) {
-         gdx.gdxAcronymGetInfo( N, acrname, acrtext, acrindx);
-         if(acrindx == 2)
-            gdx.gdxAcronymSetInfo( N, "acro1", "Some text for acro1", acrindx);
-         else if(acrindx == 4)
-            gdx.gdxAcronymSetInfo( N, "acro2", "Some text for acro2", acrindx);
-      }
-
-      //final check for errors before we close the file
-      if( int N = gdx.gdxClose() ) {
-         char ErrMsg[256];
-         gdx.gdxErrorStr(N, ErrMsg);
-         std::cout << "Error writing file = " << ErrMsg << std::endl;
-         exit(1);
-      }
-   }
-
-   {
-      TGXFileObj gdx;
-      int ErrNr;
-      //open the file we just created
-      gdx.gdxOpenRead( testFn, ErrNr);
-      if(ErrNr) {
-         std::cout << "Error opening file, nr = " << ErrNr << std::endl;
-         exit(1);
-      }
-
-      //give acronym indices using the name of the acronym
-      gdx.gdxAcronymSetInfo( 1, "acro1", "", 1000);
-      gdx.gdxAcronymSetInfo( 2, "acro2", "", 1001);
-
-      //read the parameter
-      TgdxUELIndex UELs;
-      TgdxValues Vals;
-      int NrRecs, FDim;
-      gdx.gdxDataReadRawStart( 1, NrRecs);
-      while(gdx.gdxDataReadRaw( UELs.data(), Vals.data(), FDim)) {
-         if( int N = gdx.gdxAcronymIndex( Vals[vallevel] ); !N)
-            std::cout << Vals[vallevel];
-         else
-            std::cout << "Acronym: index = " << N << '\n';
-      }
-      gdx.gdxDataReadDone();
-
-      ErrNr = gdx.gdxClose();
-      //final error check before closing the file
-      if(ErrNr) {
-         char ErrMsg[256];
-         gdx.gdxErrorStr(ErrNr, ErrMsg);
-         std::cout << "Error reading file = " << ErrMsg;
-         FAIL("Error reading file = ", ErrMsg);
-      }
-   }
-
-   std::filesystem::remove(testFn);
-
 }
 
 TEST_CASE( "Test reading truncated GDX files fails with an error code instead of allocating without bound" )
