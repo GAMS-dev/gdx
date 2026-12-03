@@ -1,4 +1,6 @@
 ---
+- 7.12.3:
+    - Fixed the acronym number range check in `gdxAcronymSetInfo` and `gdxAcronymGetMapping`; an invalid number now returns an error instead of reading out of bounds.
 - 7.12.2:
     - Fixed floating point exception handling being a no-op on x86_64; MXCSR is now also taken into account on Intel macOS.
     - Fixed an inverted condition in `TXStrHashList::GetSortedStr` that returned unsorted results.

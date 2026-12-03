@@ -1721,6 +1721,28 @@ TEST_CASE( "Test acronym facilities" )
    fs::remove( fn );
 }
 
+TEST_CASE( "Test acronym functions reject an out of range acronym number" )
+{
+   const auto fn { "acronym_range.gdx"s };
+   testWrite( fn, []( TGXFileObj &pgx ) {
+      REQUIRE( pgx.gdxAcronymAdd( "myacr", "my acronym", 23 ) );
+      REQUIRE_EQ( 1, pgx.gdxAcronymCount() );
+      int orgIx, newIx, autoIx;
+      for( const int N : { 0, 2 } )
+      {
+         REQUIRE_FALSE( pgx.gdxAcronymSetInfo( N, "myacr", "my acronym", 23 ) );
+         REQUIRE_EQ( -100048, pgx.gdxGetLastError() );// ERR_BADACRONUMBER
+         REQUIRE_FALSE( pgx.gdxAcronymGetMapping( N, orgIx, newIx, autoIx ) );
+         REQUIRE_EQ( -100048, pgx.gdxGetLastError() );// ERR_BADACRONUMBER
+      }
+      // valid acronym number still works
+      REQUIRE( pgx.gdxAcronymSetInfo( 1, "myacr_mod", "my acronym", 23 ) );
+      REQUIRE( pgx.gdxAcronymGetMapping( 1, orgIx, newIx, autoIx ) );
+      REQUIRE_EQ( 23, orgIx );
+   } );
+   fs::remove( fn );
+}
+
 TEST_CASE( "Test comments addition and querying" )
 {
    auto fn { "comments.gdx"s };
