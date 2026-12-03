@@ -2404,11 +2404,13 @@ T_P3SOCKET p3SockCreateConnectedClient( int port )
    SOCKADDR_IN addr {};
    std::memset( &addr, 0, sizeof( addr ) );
    addr.sin_family = AF_INET;
-   //addr.sin_addr.s_addr = inet_addr( "127.0.0.1" );
-   InetPtonA( AF_INET, "127.0.0.1", &addr );
+   addr.sin_addr.s_addr = htonl( INADDR_LOOPBACK );
    addr.sin_port = htons( port );
    if( connect( s, reinterpret_cast<SOCKADDR *>( &addr ), sizeof( addr ) ) == SOCKET_ERROR )
+   {
+      closesocket( s );
       return res;
+   }
    res.wsocket = s;
    return res;
 #else
@@ -2420,7 +2422,10 @@ T_P3SOCKET p3SockCreateConnectedClient( int port )
    servaddr.sin_addr.s_addr = htonl( INADDR_LOOPBACK );
    servaddr.sin_port = htons( port );
    if( connect( sockfd, reinterpret_cast<sockaddr *>( &servaddr ), sizeof( servaddr ) ) )
+   {
+      (void) close( sockfd );
       return res;
+   }
    res.socketfd = sockfd;
    return res;
 #endif
@@ -2764,9 +2769,7 @@ T_P3SOCKET p3SockCreateServerSocket( int port, int *retCode )
    SOCKADDR_IN addr;
    (void) std::memset( &addr, 0, sizeof( addr ) );
    addr.sin_family = AF_INET;
-   // Use inet_pton() or InetPton() instead or define _WINSOCK_DEPRECATED_NO_WARNINGS to disable deprecated API warnings
-   addr.sin_addr.s_addr = inet_addr( "127.0.0.1" );
-   //InetPtonA( AF_INET, "127.0.0.1", &addr );
+   addr.sin_addr.s_addr = htonl( INADDR_LOOPBACK );
    addr.sin_port = htons( port );
    int rc { bind( acceptSocket, reinterpret_cast<SOCKADDR *>( &addr ), sizeof( addr ) ) };
    if( rc == SOCKET_ERROR )
