@@ -233,19 +233,38 @@ Before writing data using a string based interface we can register strings for t
 advantages later in the modelling stage.
 
 ```cpp
-if(!gdx.gdxDataWriteStrStart("Demand","Demand data",1,dt_par,0))
-   ReportGDXError();
+gdxStrIndexPtrs_t IndxS {}; // C string start addresses (offsets)
+gdxStrIndex_t Indx {}; // C string storage buffers
+GDXSTRINDEXPTRS_INIT( Indx, IndxS ); // Link start offsets to buffer beginnings
+gdxValues_t Values {}; // level, marginal, lower, upper, scale (5 fields)
 
-IndxS[0] = "New-York";
+TGXFileObj gdx;
+
+// Create or overwrite GDX file "db.gdx"
+int ErrNr {};
+if(!gdx.gdxOpenWrite( "db.gdx", "exampleproducer", ErrNr ))
+   ReportGDXError(gdx);
+
+// Create 1D parameter symbol "Demand" with explanatory text "Demand data"
+if(!gdx.gdxDataWriteStrStart("Demand", "Demand data", 1, dt_par, 0))
+   ReportGDXError(gdx);
+
+// Add record ("New-York", level=324.0) to "Demand". This will register new UEL "New-York"
+strcpy(IndxS[0], "New-York");
 Values[0] = 324.0;
-gdx.gdxDataWriteStr(IndxS,Values);
+gdx.gdxDataWriteStr((const char **)IndxS,Values);
 
-IndxS[0] = "Chicago";
+// Add record ("Chicago", level=299.0) to "Demand". This will register new UEL "Chicago"
+strcpy(IndxS[0], "Chicago");
 Values[0] = 299.0;
-gdx.gdxDataWriteStr(IndxS,Values);
+gdx.gdxDataWriteStr((const char **)IndxS,Values);
 
+// Finish writing. Here data will be actually flushed from memory to disk
 if(!gdx.gdxDataWriteDone())
-   ReportGDXError();
+   ReportGDXError(gdx);
+
+// Close GDX. Here the remaining contents (e.g. section offsets) of the GDX file will be written
+gdx.gdxClose();
 ```
 
 In this example we write two records for a parameter that has a dimension of one.
@@ -260,15 +279,17 @@ routines will assign an integer to the string that increases by one for every st
 
 ```cpp
 if(!gdx.gdxUELRegisterRawStart())
-   ReportGDXError();
+   ReportGDXError(gdx);
 gdx.gdxUELRegisterRaw("New-York");
 gdx.gdxUELRegisterRaw("Chicago");
 if(!gdx.gdxUELRegisterDone())
-   ReportGDXError();
+   ReportGDXError(gdx);
 
 if(!gdx.gdxDataWriteRawStart("Demand","Demand data",1,dt_par,0))
-   ReportGDXError();
+   ReportGDXError(gdx);
 
+gdxUelIndex_t IndxI {};
+gdxValues_t Values {};
 IndxI[0] = 1;
 Values[0] = 324.0;
 gdx.gdxDataWriteRaw(IndxI,Values);
@@ -278,7 +299,7 @@ Values[0] = 299.0;
 gdx.gdxDataWriteRaw(IndxI,Values);
 
 if(!gdx.gdxDataWriteDone())
-    ReportGDXError();
+    ReportGDXError(gdx);
 ```
 
 ### Writing data using integers (mapped)
@@ -291,25 +312,27 @@ Before we can write data using the Mapped interface, we have to register the str
 
 ```cpp
 if(!gdx.gdxUELRegisterMapStart())
-   ReportGDXError();
+   ReportGDXError(gdx);
 gdx.gdxUELRegisterMap(1000,"New-York");
 gdx.gdxUELRegisterMap(2000,"Chicago");
 if(!gdx.gdxUELRegisterDone())
-   ReportGDXError();
+   ReportGDXError(gdx);
 
 if(!gdx.gdxDataWriteMapStart("Demand","Demand data",1,dt_par,0))
-   ReportGDXError();
+   ReportGDXError(gdx);
 
+gdxUelIndex_t IndxI {};
+gdxValues_t Values {};
 IndxI[0] = 1000;
 Values[0] = 324.0;
-gdx.gdxDataWriteRaw(IndxI,Values);
+gdx.gdxDataWriteMap(IndxI,Values);
 
 IndxI[0] = 2000;
 Values[0] = 299.0;
-gdx.gdxDataWriteRaw(IndxS,Values);
+gdx.gdxDataWriteMap(IndxI,Values);
 
 if(!gdx.gdxDataWriteDone())
-    ReportGDXError();
+    ReportGDXError(gdx);
 ```
 
 In this example we register two unique elements, and write a parameter of dimension one.
@@ -338,27 +361,36 @@ mapped) can be selected for each symbol; it cannot be changed while writing a sy
 Reading data using strings does not require any unique element registration.
 
 ```cpp
+int SyNr;
 if(!gdx.gdxFindSymbol("x",SyNr)) {
    std::cout << "**** Could not find symbol X" << std::endl;
    exit(1);
 }
 
-gdx.gdxSymbolInfo(SyNr,SyName,SyDim,SyTyp);
+std::array<char, GMS_SSSIZE> SyName {};
+int SyDim, SyTyp;
+gdx.gdxSymbolInfo(SyNr,SyName.data(),SyDim,SyTyp);
 if(SyDim != 1 || SyTyp != dt_par) {
    std::cout << "**** X is not a one dimensional parameter" << std::endl;
    exit(1);
 }
 
+int NrRecs;
 if(!gdx.gdxDataReadStrStart(SyNr,NrRecs))
-   ReportGDXError();
+   ReportGDXError(gdx);
 
 std::cout << "Parameter X has " << NrRecs << " records" << std::endl;
 
-while(gdx.gdxDataReadStr(IndxS,Values,N))
+gdxStrIndexPtrs_t IndxS {};
+gdxStrIndex_t Indx {};
+GDXSTRINDEXPTRS_INIT( Indx, IndxS );
+gdxValues_t Values {};
+int DimFrst;
+while(gdx.gdxDataReadStr(IndxS,Values,DimFrst))
    std::cout << "Record = " << IndxS[0] << " " << Values[0] << '\n';
 
 if(!gdx.gdxDataReadDone())
-   ReportGDXError();
+   ReportGDXError(gdx);
 ```
 
 In this example we find the symbol by its name, and before reading the data we verify that the symbol represents a one
@@ -370,30 +402,38 @@ Reading data using integers in Raw mode does not require the registration of uni
 an integer for which we can find the string representation.
 
 ```cpp
-if(!gdx.gdxFindSymbol("x",SyNr) {
+int SyNr;
+if(!gdx.gdxFindSymbol("x",SyNr)) {
    std::cout << "**** Could not find symbol X" << std::endl;
    exit(1);
 }
 
-gdx.gdxSymbolInfo(SyNr,SyName,SyDim,SyTyp);
+std::array<char, GMS_SSSIZE> SyName {};
+int SyDim, SyTyp;
+gdx.gdxSymbolInfo(SyNr,SyName.data(),SyDim,SyTyp);
 if(SyDim != 1 || SyTyp != dt_par) {
    std::cout << "**** X is not a one dimensional parameter" << std::endl;
    exit(1);
 }
 
+int NrRecs;
 if(!gdx.gdxDataReadRawStart(SyNr,NrRecs))
-   ReportGDXError();
+   ReportGDXError(gdx);
 
-std::cout << "Parameter X has ",NrRecs," records");
+std::cout << "Parameter X has " << NrRecs << " records" << std::endl;
 
-while(gdx.gdxDataReadRaw(IndxI,Values,N)) {
+gdxUelIndex_t IndxI {};
+gdxValues_t Values {};
+int DimFrst, UsrMap;
+std::array<char, GMS_SSSIZE> S {};
+while(gdx.gdxDataReadRaw(IndxI,Values,DimFrst)) {
    std::cout << "Record = " << IndxI[0] << " = " << Values[0];
-   gdx.gdxUMUelGet(IndxI[0],S,UsrMap);
-   std::cout << " with string = " << S << '\n';
+   gdx.gdxUMUelGet(IndxI[0],S.data(),UsrMap);
+   std::cout << " with string = " << S.data() << '\n';
 }
 
 if(!gdx.gdxDataReadDone())
-   ReportGDXError();
+   ReportGDXError(gdx);
 ```
 
 In this example we find the symbol by its name, and before reading the data we verify that the symbol represents a one
@@ -410,45 +450,53 @@ they will be added to an internal list of error records instead.
 
 ```cpp
 if(!gdx.gdxUELRegisterMapStart())
-   ReportGDXError();
+   ReportGDXError(gdx);
 gdx.gdxUELRegisterMap(1000,"New-York");
 gdx.gdxUELRegisterMap(2000,"Chicago");
 if(!gdx.gdxUELRegisterDone())
-   ReportGDXError();
+   ReportGDXError(gdx);
 
+int SyNr;
 if(!gdx.gdxFindSymbol("x",SyNr)) {
    std::cout << "**** Could not find symbol X" << std::endl;
    exit(1);
 }
 
-gdx.gdxSymbolInfo(SyNr,SyName,SyDim,SyTyp);
+std::array<char, GMS_SSSIZE> SyName {};
+int SyDim, SyTyp;
+gdx.gdxSymbolInfo(SyNr,SyName.data(),SyDim,SyTyp);
 if(SyDim != 1 || SyTyp != dt_par) {
    std::cout << "**** X is not a one dimensional parameter" << std::endl;
    exit(1);
 }
 
+int NrRecs;
 if(!gdx.gdxDataReadMapStart(SyNr,NrRecs))
-   ReportGDXError();
+   ReportGDXError(gdx);
 
 std::cout << "Parameter X has " << NrRecs << " records" << std::endl;
 
-for(int N{}; N<NrRecs; N++) {
-   if(gdx.gdxDataReadMap(N,IndxI,Values,N)) {
+gdxUelIndex_t IndxI {};
+gdxValues_t Values {};
+int DimFrst;
+std::array<char, GMS_SSSIZE> S {};
+for(int N{1}; N<=NrRecs; N++) {
+   if(gdx.gdxDataReadMap(N,IndxI,Values,DimFrst)) {
       std::cout << "Record = " << N << "  " << IndxI[0] << " = " << Values[0];
-      GetUEL(gdx,IndxI[0],S);
-      std::cout << " with string = " << S << '\n';
+      gdx.gdxGetUEL(IndxI[0],S.data());
+      std::cout << " with string = " << S.data() << '\n';
    }
 }
 
 if(!gdx.gdxDataReadDone())
-   ReportGDXError();
+   ReportGDXError(gdx);
 
 NrRecs = gdx.gdxDataErrorCount();
 if(NrRecs > 0)
    std::cout << NrRecs << " records were skipped" << std::endl;
 ```
 
-In this example we register a few unique elements using our \own integer values. After verifying that we can find the
+In this example we register a few unique elements using our own integer values. After verifying that we can find the
 symbol and that the symbol represents a one dimensional parameter we can read the data. The index for the parameter is
 returned using the integers we used when registering our elements. When we read the records in sequence, the index
 returned will be sorted with the first index position the most significant.
@@ -489,11 +537,11 @@ gdx.gdxUELRegisterMap( 2000, "Chicago" );
 gdx.gdxUELRegisterDone();
 // Register the filter for set I; reference this filter with integer 123 (filter number)
 if(!gdx.gdxFilterRegisterStart(123))
-   ReportGDXError();
+   ReportGDXError(gdx);
 gdx.gdxFilterRegister(1000);
 gdx.gdxFilterRegister(2000);
 if(!gdx.gdxFilterRegisterDone())
-   ReportGDXError();
+   ReportGDXError(gdx);
 
 // set the filter actions
 std::array filterAction {
@@ -507,7 +555,7 @@ gdx.gdxUMUelInfo(NrUnMapped, LastMapped);
 
 // Read parameter A as a 2 dimensional parameter
 int SyNr;
-if(!gdx.gdxFindSymbol("A", SyNr) {
+if(!gdx.gdxFindSymbol("A", SyNr)) {
    std::cout << "**** Could not find symbol A" << std::endl;
    exit(1);
 }
@@ -521,9 +569,11 @@ if(SyDim != 2 || SyTyp != dt_par) {
 }
 
 int NrRecs;
-if(!gdx.gdxDataReadFilteredStart(SyNr, filterAction.data(), NrRecs));
-   ReportGDXError();
-   
+if(!gdx.gdxDataReadFilteredStart(SyNr, filterAction.data(), NrRecs))
+   ReportGDXError(gdx);
+
+gdxUelIndex_t IndxI {};
+gdxValues_t Values {};
 int DimFrst;
 for(int N{1}; N<=NrRecs; N++) {
    if(gdx.gdxDataReadMap(N, IndxI, Values, DimFrst)) {
@@ -531,8 +581,8 @@ for(int N{1}; N<=NrRecs; N++) {
    }
 }
 
-if(!gdx.gdxDataReadDone()
-   ReportGDXError();
+if(!gdx.gdxDataReadDone())
+   ReportGDXError(gdx);
 
 // see if there are new unique elements
 int NewLastMapped;
@@ -540,14 +590,14 @@ gdx.gdxUMUelInfo(NrUnMapped, NewLastMapped);
 if(NewLastMapped > LastMapped) {
    for(int N{LastMapped + 1}; N<=NewLastMapped; N++) {
       std::array<char, GMS_SSSIZE> S {};
-      gdx.gdxGetUel(N,S.data());
+      gdx.gdxGetUEL(N,S.data());
       std::cout << "New element " << N << " = " << S.data() << '\n';
    }
 }
 ```
 
-A runnable version of this example can be found in the unit test suite under `/src/tests/gdxtests.cpp` as test
-case with the name "Test filter example from README".
+A runnable version of this example can be found in the unit test suite under `/src/tests/docexamplestests.cpp` as
+test case with the name "Test reading data using a filter".
 
 ### Dealing with acronyms
 
@@ -584,24 +634,24 @@ constexpr char testFn[] = "test.gdx";
   TGXFileObj gdx;
   gdx.gdxOpenWriteEx( testFn, "testing", 0, ErrNr);
 
-  //register some unique elements
+  //register the unique elements i1..i5
   gdx.gdxUELRegisterRawStart();
-  for(int N{}; N<5; N++)
+  for(int N{1}; N<=5; N++)
   {
-     std::array<char, 32> buf {"uel"};
-     auto [ptr, ec] = std::to_chars(buf.data()+3, buf.data()+buf.size()-1, N);
+     std::array<char, 32> buf {"i"};
+     auto [ptr, ec] = std::to_chars(buf.data()+1, buf.data()+buf.size()-1, N);
      *ptr = '\0';
      gdx.gdxUELRegisterRaw( buf.data() );
   }
   gdx.gdxUELRegisterDone();
 
-  //write a parameter with two acronyms
+  //write a parameter with two acronyms (acronym indices 2 and 4 for i2 and i4)
   TgdxUELIndex uels;
   TgdxValues values;
   gdx.gdxDataWriteRawStart( "symb1", "text for symb1", 1, dt_par, 0);
-  for(int N{}; N<5; N++) {
+  for(int N{1}; N<=5; N++) {
      uels[0] = N;
-     values[vallevel] = (N == 1 || N == 3) ? gdx.gdxAcronymValue( N ) : N;
+     values[vallevel] = (N == 2 || N == 4) ? gdx.gdxAcronymValue( N ) : N;
      gdx.gdxDataWriteRaw( uels.data(), values.data());
   }
   gdx.gdxDataWriteDone();
@@ -609,7 +659,7 @@ constexpr char testFn[] = "test.gdx";
   //provide the names for the acronyms used
   int acrindx;
   char acrtext[256], acrname[256];
-  for(int N{}; N<gdx.gdxAcronymCount(); N++) {
+  for(int N{1}; N<=gdx.gdxAcronymCount(); N++) {
      gdx.gdxAcronymGetInfo( N, acrname, acrtext, acrindx);
      if(acrindx == 2)
         gdx.gdxAcronymSetInfo( N, "acro1", "Some text for acro1", acrindx);
@@ -647,7 +697,7 @@ constexpr char testFn[] = "test.gdx";
   gdx.gdxDataReadRawStart( 1, NrRecs);
   while(gdx.gdxDataReadRaw( UELs.data(), Vals.data(), FDim)) {
      if( int N = gdx.gdxAcronymIndex( Vals[vallevel] ); !N)
-        std::cout << Vals[vallevel];
+        std::cout << Vals[vallevel] << '\n';
      else
         std::cout << "Acronym: index = " << N << '\n';
   }
@@ -658,8 +708,8 @@ constexpr char testFn[] = "test.gdx";
   if(ErrNr) {
      char ErrMsg[256];
      gdx.gdxErrorStr(ErrNr, ErrMsg);
-     std::cout << "Error reading file = " << ErrMsg;
-     FAIL("Error reading file = ", ErrMsg);
+     std::cout << "Error reading file = " << ErrMsg << std::endl;
+     exit(1);
   }
 }
 ```
