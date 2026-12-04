@@ -1,9 +1,10 @@
 ---
 - 7.12.3:
-    - Fixed the acronym number range check in `gdxAcronymSetInfo` and `gdxAcronymGetMapping`; an invalid number now returns an error instead of reading out of bounds.
-    - GDX tools
-      - gdxdiff can now write its output file to another file system than the working directory.
-      - gdxdump, gdxdiff and gdxmerge no longer overflow a buffer when the GDX library can't be loaded (on macOS gdxdump and gdxmerge aborted).
+    - Fixed the acronym number range check in `gdxAcronymSetInfo` and `gdxAcronymGetMapping`. An invalid number now returns an error instead of reading out of bounds.
+    - Fixed the C++ examples in the README. They are now checked by unit tests.
+    - Small fixes in shared GAMS infrastructure code.
+    - gdxdiff can now write its output file to another file system than the working directory.
+    - gdxdump, gdxdiff and gdxmerge no longer overflow a buffer when the GDX library can't be loaded (on macOS gdxdump and gdxmerge aborted).
 - 7.12.2:
     - Fixed floating point exception handling being a no-op on x86_64; MXCSR is now also taken into account on Intel macOS.
     - Fixed an inverted condition in `TXStrHashList::GetSortedStr` that returned unsorted results.
