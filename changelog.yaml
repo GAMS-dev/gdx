@@ -1,9 +1,8 @@
 ---
 - 7.12.3:
-    - Fixed the acronym number range check in `gdxAcronymSetInfo` and `gdxAcronymGetMapping`; an invalid number now returns an error instead of reading out of bounds.
-    - The C++ API has a new `UELRegisterMap` overload that takes a `std::string_view`, so the UEL does not need to be zero-terminated.
-    - Fixed the C++ examples in the README; they are now checked by unit tests.
-    - Small fixes in shared GAMS infrastructure code. On Windows, `p3SockCreateConnectedClient` could not connect because the loopback address was written to the wrong place, and it now also closes the socket when connecting fails; `AddObject` of the string hash lists accepts strings that are not zero-terminated; fewer string copies and allocations.
+    - Fixed the acronym number range check in `gdxAcronymSetInfo` and `gdxAcronymGetMapping`. An invalid number now returns an error instead of reading out of bounds.
+    - Fixed the C++ examples in the README. They are now checked by unit tests.
+    - Small fixes in shared GAMS infrastructure code.
     - gdxdiff can now write its output file to another file system than the working directory.
     - gdxdump, gdxdiff and gdxmerge no longer overflow a buffer when the GDX library can't be loaded (on macOS gdxdump and gdxmerge aborted).
 - 7.12.2:
