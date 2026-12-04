@@ -909,7 +909,7 @@ static tgmsvalue mapval( double x )
    const int k = utils::round<int>( x );
    if( std::abs( k - x ) > 1.0e-5 )
       return xvund;
-   constexpr std::array<tgmsvalue, 5> kToRetMapping = {
+   static constexpr std::array<tgmsvalue, 5> kToRetMapping = {
            xvund, xvna, xvpin, xvmin, xveps };
    return k >= 1 && k <= static_cast<int>( kToRetMapping.size() ) ? kToRetMapping[k - 1] : xvacr;
 }

@@ -2360,7 +2360,7 @@ int TGXFileObj::gdxGetSpecialValues( double *AVals )
    {
       // NOTE: Not covered by unit tests yet.
       const std::array svNames { "undef"s, "na"s, "posinf"s, "min"s, "eps"s };
-      constexpr std::array svIndices { sv_valund, sv_valna, sv_valpin, sv_valmin, sv_valeps };
+      static constexpr std::array svIndices { sv_valund, sv_valna, sv_valpin, sv_valmin, sv_valeps };
       for( int i = 0; i < static_cast<int>( svNames.size() ); i++ )
          debugStream << svNames[i] << "="s << AVals[svIndices[i]] << '\n';
    }
@@ -2382,7 +2382,7 @@ int TGXFileObj::gdxSetSpecialValues( const double *AVals )
    {
       // NOTE: Not covered by unit tests yet.
       const std::array svNames { "undef"s, "na"s, "posinf"s, "min"s, "eps"s };
-      constexpr std::array svIndices { sv_valund, sv_valna, sv_valpin, sv_valmin, sv_valeps };
+      static constexpr std::array svIndices { sv_valund, sv_valna, sv_valpin, sv_valmin, sv_valeps };
       for( int i = 0; i < static_cast<int>( svNames.size() ); i++ )
          debugStream << svNames[i] << "="s << AVals[svIndices[i]] << '\n';
    }
