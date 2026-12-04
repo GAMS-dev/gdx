@@ -223,34 +223,55 @@ Writing data to a GDX file</h2>
 Writing data using strings</h2>
 <p >The String based interface is suitable when we want to use a string based index and do not want to maintain a mapping from strings to integers.</p>
 <p >Before writing data using a string based interface we can register strings for the unique elements, but this step is <em>optional</em>. The only reason to register the strings beforehand is to enter the strings in a given order which may have advantages later in the modelling stage.</p>
-<div class="fragment"><div class="line"><span class="keywordflow">if</span>(!gdx.gdxDataWriteStrStart(<span class="stringliteral">&quot;Demand&quot;</span>,<span class="stringliteral">&quot;Demand data&quot;</span>,1,dt_par,0))</div>
-<div class="line">   ReportGDXError();</div>
+<div class="fragment"><div class="line">gdxStrIndexPtrs_t IndxS {}; <span class="comment">// C string start addresses (offsets)</span></div>
+<div class="line">gdxStrIndex_t Indx {}; <span class="comment">// C string storage buffers</span></div>
+<div class="line">GDXSTRINDEXPTRS_INIT( Indx, IndxS ); <span class="comment">// Link start offsets to buffer beginnings</span></div>
+<div class="line">gdxValues_t Values {}; <span class="comment">// level, marginal, lower, upper, scale (5 fields)</span></div>
 <div class="line"> </div>
-<div class="line">IndxS[0] = <span class="stringliteral">&quot;New-York&quot;</span>;</div>
+<div class="line">TGXFileObj gdx;</div>
+<div class="line"> </div>
+<div class="line"><span class="comment">// Create or overwrite GDX file &quot;db.gdx&quot;</span></div>
+<div class="line"><span class="keywordtype">int</span> ErrNr {};</div>
+<div class="line"><span class="keywordflow">if</span>(!gdx.gdxOpenWrite( <span class="stringliteral">&quot;db.gdx&quot;</span>, <span class="stringliteral">&quot;exampleproducer&quot;</span>, ErrNr ))</div>
+<div class="line">   ReportGDXError(gdx);</div>
+<div class="line"> </div>
+<div class="line"><span class="comment">// Create 1D parameter symbol &quot;Demand&quot; with explanatory text &quot;Demand data&quot;</span></div>
+<div class="line"><span class="keywordflow">if</span>(!gdx.gdxDataWriteStrStart(<span class="stringliteral">&quot;Demand&quot;</span>, <span class="stringliteral">&quot;Demand data&quot;</span>, 1, dt_par, 0))</div>
+<div class="line">   ReportGDXError(gdx);</div>
+<div class="line"> </div>
+<div class="line"><span class="comment">// Add record (&quot;New-York&quot;, level=324.0) to &quot;Demand&quot;. This will register new UEL &quot;New-York&quot;</span></div>
+<div class="line">strcpy(IndxS[0], <span class="stringliteral">&quot;New-York&quot;</span>);</div>
 <div class="line">Values[0] = 324.0;</div>
-<div class="line">gdx.gdxDataWriteStr(IndxS,Values);</div>
+<div class="line">gdx.gdxDataWriteStr((<span class="keyword">const</span> <span class="keywordtype">char</span> **)IndxS,Values);</div>
 <div class="line"> </div>
-<div class="line">IndxS[0] = <span class="stringliteral">&quot;Chicago&quot;</span>;</div>
+<div class="line"><span class="comment">// Add record (&quot;Chicago&quot;, level=299.0) to &quot;Demand&quot;. This will register new UEL &quot;Chicago&quot;</span></div>
+<div class="line">strcpy(IndxS[0], <span class="stringliteral">&quot;Chicago&quot;</span>);</div>
 <div class="line">Values[0] = 299.0;</div>
-<div class="line">gdx.gdxDataWriteStr(IndxS,Values);</div>
+<div class="line">gdx.gdxDataWriteStr((<span class="keyword">const</span> <span class="keywordtype">char</span> **)IndxS,Values);</div>
 <div class="line"> </div>
+<div class="line"><span class="comment">// Finish writing. Here data will be actually flushed from memory to disk</span></div>
 <div class="line"><span class="keywordflow">if</span>(!gdx.gdxDataWriteDone())</div>
-<div class="line">   ReportGDXError();</div>
+<div class="line">   ReportGDXError(gdx);</div>
+<div class="line"> </div>
+<div class="line"><span class="comment">// Close GDX. Here the remaining contents (e.g. section offsets) of the GDX file will be written</span></div>
+<div class="line">gdx.gdxClose();</div>
 </div><!-- fragment --><p >In this example we write two records for a parameter that has a dimension of one.</p>
 <h2><a class="anchor" id="autotoc_md11"></a>
 Writing data using integers (raw)</h2>
 <p >The Raw interface is suitable when we want to manage our own list of unique elements, and use an integer based index. The Raw interface assumes that the integers assigned to the strings range from one to the number of strings registered.</p>
 <p >Before we can write data using the Raw interface, we have to register the strings for the unique elements. The GDX routines will assign an integer to the string that increases by one for every string registered.</p>
 <div class="fragment"><div class="line"><span class="keywordflow">if</span>(!gdx.gdxUELRegisterRawStart())</div>
-<div class="line">   ReportGDXError();</div>
+<div class="line">   ReportGDXError(gdx);</div>
 <div class="line">gdx.gdxUELRegisterRaw(<span class="stringliteral">&quot;New-York&quot;</span>);</div>
 <div class="line">gdx.gdxUELRegisterRaw(<span class="stringliteral">&quot;Chicago&quot;</span>);</div>
 <div class="line"><span class="keywordflow">if</span>(!gdx.gdxUELRegisterDone())</div>
-<div class="line">   ReportGDXError();</div>
+<div class="line">   ReportGDXError(gdx);</div>
 <div class="line"> </div>
 <div class="line"><span class="keywordflow">if</span>(!gdx.gdxDataWriteRawStart(<span class="stringliteral">&quot;Demand&quot;</span>,<span class="stringliteral">&quot;Demand data&quot;</span>,1,dt_par,0))</div>
-<div class="line">   ReportGDXError();</div>
+<div class="line">   ReportGDXError(gdx);</div>
 <div class="line"> </div>
+<div class="line">gdxUelIndex_t IndxI {};</div>
+<div class="line">gdxValues_t Values {};</div>
 <div class="line">IndxI[0] = 1;</div>
 <div class="line">Values[0] = 324.0;</div>
 <div class="line">gdx.gdxDataWriteRaw(IndxI,Values);</div>
@@ -260,31 +281,33 @@ Writing data using integers (raw)</h2>
 <div class="line">gdx.gdxDataWriteRaw(IndxI,Values);</div>
 <div class="line"> </div>
 <div class="line"><span class="keywordflow">if</span>(!gdx.gdxDataWriteDone())</div>
-<div class="line">    ReportGDXError();</div>
+<div class="line">    ReportGDXError(gdx);</div>
 </div><!-- fragment --><h2><a class="anchor" id="autotoc_md12"></a>
 Writing data using integers (mapped)</h2>
 <p >The Mapped interface is suitable when we want to manage our <em>own</em> list of unique elements, and use an integer based index. The mapped interface lets us select our own mapping between strings for the unique elements and their integer equivalent. The integers assigned to the unique elements should be greater equal one, and be unique for each element.</p>
 <p >Before we can write data using the Mapped interface, we have to register the strings for the unique elements.</p>
 <div class="fragment"><div class="line"><span class="keywordflow">if</span>(!gdx.gdxUELRegisterMapStart())</div>
-<div class="line">   ReportGDXError();</div>
+<div class="line">   ReportGDXError(gdx);</div>
 <div class="line">gdx.gdxUELRegisterMap(1000,<span class="stringliteral">&quot;New-York&quot;</span>);</div>
 <div class="line">gdx.gdxUELRegisterMap(2000,<span class="stringliteral">&quot;Chicago&quot;</span>);</div>
 <div class="line"><span class="keywordflow">if</span>(!gdx.gdxUELRegisterDone())</div>
-<div class="line">   ReportGDXError();</div>
+<div class="line">   ReportGDXError(gdx);</div>
 <div class="line"> </div>
 <div class="line"><span class="keywordflow">if</span>(!gdx.gdxDataWriteMapStart(<span class="stringliteral">&quot;Demand&quot;</span>,<span class="stringliteral">&quot;Demand data&quot;</span>,1,dt_par,0))</div>
-<div class="line">   ReportGDXError();</div>
+<div class="line">   ReportGDXError(gdx);</div>
 <div class="line"> </div>
+<div class="line">gdxUelIndex_t IndxI {};</div>
+<div class="line">gdxValues_t Values {};</div>
 <div class="line">IndxI[0] = 1000;</div>
 <div class="line">Values[0] = 324.0;</div>
-<div class="line">gdx.gdxDataWriteRaw(IndxI,Values);</div>
+<div class="line">gdx.gdxDataWriteMap(IndxI,Values);</div>
 <div class="line"> </div>
 <div class="line">IndxI[0] = 2000;</div>
 <div class="line">Values[0] = 299.0;</div>
-<div class="line">gdx.gdxDataWriteRaw(IndxS,Values);</div>
+<div class="line">gdx.gdxDataWriteMap(IndxI,Values);</div>
 <div class="line"> </div>
 <div class="line"><span class="keywordflow">if</span>(!gdx.gdxDataWriteDone())</div>
-<div class="line">    ReportGDXError();</div>
+<div class="line">    ReportGDXError(gdx);</div>
 </div><!-- fragment --><p >In this example we register two unique elements, and write a parameter of dimension one.</p>
 <h2><a class="anchor" id="autotoc_md13"></a>
 Reading data from a GDX file</h2>
@@ -305,98 +328,123 @@ Reading data from a GDX file</h2>
 <h2><a class="anchor" id="autotoc_md14"></a>
 Reading data using strings</h2>
 <p >Reading data using strings does not require any unique element registration.</p>
-<div class="fragment"><div class="line"><span class="keywordflow">if</span>(!gdx.gdxFindSymbol(<span class="stringliteral">&quot;x&quot;</span>,SyNr)) {</div>
+<div class="fragment"><div class="line"><span class="keywordtype">int</span> SyNr;</div>
+<div class="line"><span class="keywordflow">if</span>(!gdx.gdxFindSymbol(<span class="stringliteral">&quot;x&quot;</span>,SyNr)) {</div>
 <div class="line">   std::cout &lt;&lt; <span class="stringliteral">&quot;**** Could not find symbol X&quot;</span> &lt;&lt; std::endl;</div>
 <div class="line">   exit(1);</div>
 <div class="line">}</div>
 <div class="line"> </div>
-<div class="line">gdx.gdxSymbolInfo(SyNr,SyName,SyDim,SyTyp);</div>
+<div class="line">std::array&lt;char, GMS_SSSIZE&gt; SyName {};</div>
+<div class="line"><span class="keywordtype">int</span> SyDim, SyTyp;</div>
+<div class="line">gdx.gdxSymbolInfo(SyNr,SyName.data(),SyDim,SyTyp);</div>
 <div class="line"><span class="keywordflow">if</span>(SyDim != 1 || SyTyp != dt_par) {</div>
 <div class="line">   std::cout &lt;&lt; <span class="stringliteral">&quot;**** X is not a one dimensional parameter&quot;</span> &lt;&lt; std::endl;</div>
 <div class="line">   exit(1);</div>
 <div class="line">}</div>
 <div class="line"> </div>
+<div class="line"><span class="keywordtype">int</span> NrRecs;</div>
 <div class="line"><span class="keywordflow">if</span>(!gdx.gdxDataReadStrStart(SyNr,NrRecs))</div>
-<div class="line">   ReportGDXError();</div>
+<div class="line">   ReportGDXError(gdx);</div>
 <div class="line"> </div>
 <div class="line">std::cout &lt;&lt; <span class="stringliteral">&quot;Parameter X has &quot;</span> &lt;&lt; NrRecs &lt;&lt; <span class="stringliteral">&quot; records&quot;</span> &lt;&lt; std::endl;</div>
 <div class="line"> </div>
-<div class="line"><span class="keywordflow">while</span>(gdx.gdxDataReadStr(IndxS,Values,N))</div>
+<div class="line">gdxStrIndexPtrs_t IndxS {};</div>
+<div class="line">gdxStrIndex_t Indx {};</div>
+<div class="line">GDXSTRINDEXPTRS_INIT( Indx, IndxS );</div>
+<div class="line">gdxValues_t Values {};</div>
+<div class="line"><span class="keywordtype">int</span> DimFrst;</div>
+<div class="line"><span class="keywordflow">while</span>(gdx.gdxDataReadStr(IndxS,Values,DimFrst))</div>
 <div class="line">   std::cout &lt;&lt; <span class="stringliteral">&quot;Record = &quot;</span> &lt;&lt; IndxS[0] &lt;&lt; <span class="stringliteral">&quot; &quot;</span> &lt;&lt; Values[0] &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>;</div>
 <div class="line"> </div>
 <div class="line"><span class="keywordflow">if</span>(!gdx.gdxDataReadDone())</div>
-<div class="line">   ReportGDXError();</div>
+<div class="line">   ReportGDXError(gdx);</div>
 </div><!-- fragment --><p >In this example we find the symbol by its name, and before reading the data we verify that the symbol represents a one dimensional parameter.</p>
 <h2><a class="anchor" id="autotoc_md15"></a>
 Reading data using integers (raw)</h2>
 <p >Reading data using integers in Raw mode does not require the registration of unique elements. The read routine returns an integer for which we can find the string representation.</p>
-<div class="fragment"><div class="line"><span class="keywordflow">if</span>(!gdx.gdxFindSymbol(<span class="stringliteral">&quot;x&quot;</span>,SyNr) {</div>
+<div class="fragment"><div class="line"><span class="keywordtype">int</span> SyNr;</div>
+<div class="line"><span class="keywordflow">if</span>(!gdx.gdxFindSymbol(<span class="stringliteral">&quot;x&quot;</span>,SyNr)) {</div>
 <div class="line">   std::cout &lt;&lt; <span class="stringliteral">&quot;**** Could not find symbol X&quot;</span> &lt;&lt; std::endl;</div>
 <div class="line">   exit(1);</div>
 <div class="line">}</div>
 <div class="line"> </div>
-<div class="line">gdx.gdxSymbolInfo(SyNr,SyName,SyDim,SyTyp);</div>
+<div class="line">std::array&lt;char, GMS_SSSIZE&gt; SyName {};</div>
+<div class="line"><span class="keywordtype">int</span> SyDim, SyTyp;</div>
+<div class="line">gdx.gdxSymbolInfo(SyNr,SyName.data(),SyDim,SyTyp);</div>
 <div class="line"><span class="keywordflow">if</span>(SyDim != 1 || SyTyp != dt_par) {</div>
 <div class="line">   std::cout &lt;&lt; <span class="stringliteral">&quot;**** X is not a one dimensional parameter&quot;</span> &lt;&lt; std::endl;</div>
 <div class="line">   exit(1);</div>
 <div class="line">}</div>
 <div class="line"> </div>
+<div class="line"><span class="keywordtype">int</span> NrRecs;</div>
 <div class="line"><span class="keywordflow">if</span>(!gdx.gdxDataReadRawStart(SyNr,NrRecs))</div>
-<div class="line">   ReportGDXError();</div>
+<div class="line">   ReportGDXError(gdx);</div>
 <div class="line"> </div>
-<div class="line">std::cout &lt;&lt; <span class="stringliteral">&quot;Parameter X has &quot;</span>,NrRecs,<span class="stringliteral">&quot; records&quot;</span>);</div>
+<div class="line">std::cout &lt;&lt; <span class="stringliteral">&quot;Parameter X has &quot;</span> &lt;&lt; NrRecs &lt;&lt; <span class="stringliteral">&quot; records&quot;</span> &lt;&lt; std::endl;</div>
 <div class="line"> </div>
-<div class="line"><span class="keywordflow">while</span>(gdx.gdxDataReadRaw(IndxI,Values,N)) {</div>
+<div class="line">gdxUelIndex_t IndxI {};</div>
+<div class="line">gdxValues_t Values {};</div>
+<div class="line"><span class="keywordtype">int</span> DimFrst, UsrMap;</div>
+<div class="line">std::array&lt;char, GMS_SSSIZE&gt; S {};</div>
+<div class="line"><span class="keywordflow">while</span>(gdx.gdxDataReadRaw(IndxI,Values,DimFrst)) {</div>
 <div class="line">   std::cout &lt;&lt; <span class="stringliteral">&quot;Record = &quot;</span> &lt;&lt; IndxI[0] &lt;&lt; <span class="stringliteral">&quot; = &quot;</span> &lt;&lt; Values[0];</div>
-<div class="line">   gdx.gdxUMUelGet(IndxI[0],S,UsrMap);</div>
-<div class="line">   std::cout &lt;&lt; <span class="stringliteral">&quot; with string = &quot;</span> &lt;&lt; S &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>;</div>
+<div class="line">   gdx.gdxUMUelGet(IndxI[0],S.data(),UsrMap);</div>
+<div class="line">   std::cout &lt;&lt; <span class="stringliteral">&quot; with string = &quot;</span> &lt;&lt; S.data() &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>;</div>
 <div class="line">}</div>
 <div class="line"> </div>
 <div class="line"><span class="keywordflow">if</span>(!gdx.gdxDataReadDone())</div>
-<div class="line">   ReportGDXError();</div>
+<div class="line">   ReportGDXError(gdx);</div>
 </div><!-- fragment --><p >In this example we find the symbol by its name, and before reading the data we verify that the symbol represents a one dimensional parameter. When reading the data, we get a unique element as an integer. The integer value is used to get the corresponding string for the unique element.</p>
 <h2><a class="anchor" id="autotoc_md16"></a>
 Reading data using integers (Mapped)</h2>
 <p >Reading data using integers in Mapped mode requires the registration of unique elements. The read routine returns an integer for which we can find the string representation.</p>
 <p >When the gdx file contains data elements that we never registered, the read function will not return these elements, they will be added to an internal list of error records instead.</p>
 <div class="fragment"><div class="line"><span class="keywordflow">if</span>(!gdx.gdxUELRegisterMapStart())</div>
-<div class="line">   ReportGDXError();</div>
+<div class="line">   ReportGDXError(gdx);</div>
 <div class="line">gdx.gdxUELRegisterMap(1000,<span class="stringliteral">&quot;New-York&quot;</span>);</div>
 <div class="line">gdx.gdxUELRegisterMap(2000,<span class="stringliteral">&quot;Chicago&quot;</span>);</div>
 <div class="line"><span class="keywordflow">if</span>(!gdx.gdxUELRegisterDone())</div>
-<div class="line">   ReportGDXError();</div>
+<div class="line">   ReportGDXError(gdx);</div>
 <div class="line"> </div>
+<div class="line"><span class="keywordtype">int</span> SyNr;</div>
 <div class="line"><span class="keywordflow">if</span>(!gdx.gdxFindSymbol(<span class="stringliteral">&quot;x&quot;</span>,SyNr)) {</div>
 <div class="line">   std::cout &lt;&lt; <span class="stringliteral">&quot;**** Could not find symbol X&quot;</span> &lt;&lt; std::endl;</div>
 <div class="line">   exit(1);</div>
 <div class="line">}</div>
 <div class="line"> </div>
-<div class="line">gdx.gdxSymbolInfo(SyNr,SyName,SyDim,SyTyp);</div>
+<div class="line">std::array&lt;char, GMS_SSSIZE&gt; SyName {};</div>
+<div class="line"><span class="keywordtype">int</span> SyDim, SyTyp;</div>
+<div class="line">gdx.gdxSymbolInfo(SyNr,SyName.data(),SyDim,SyTyp);</div>
 <div class="line"><span class="keywordflow">if</span>(SyDim != 1 || SyTyp != dt_par) {</div>
 <div class="line">   std::cout &lt;&lt; <span class="stringliteral">&quot;**** X is not a one dimensional parameter&quot;</span> &lt;&lt; std::endl;</div>
 <div class="line">   exit(1);</div>
 <div class="line">}</div>
 <div class="line"> </div>
+<div class="line"><span class="keywordtype">int</span> NrRecs;</div>
 <div class="line"><span class="keywordflow">if</span>(!gdx.gdxDataReadMapStart(SyNr,NrRecs))</div>
-<div class="line">   ReportGDXError();</div>
+<div class="line">   ReportGDXError(gdx);</div>
 <div class="line"> </div>
 <div class="line">std::cout &lt;&lt; <span class="stringliteral">&quot;Parameter X has &quot;</span> &lt;&lt; NrRecs &lt;&lt; <span class="stringliteral">&quot; records&quot;</span> &lt;&lt; std::endl;</div>
 <div class="line"> </div>
-<div class="line"><span class="keywordflow">for</span>(<span class="keywordtype">int</span> N{}; N&lt;NrRecs; N++) {</div>
-<div class="line">   <span class="keywordflow">if</span>(gdx.gdxDataReadMap(N,IndxI,Values,N)) {</div>
+<div class="line">gdxUelIndex_t IndxI {};</div>
+<div class="line">gdxValues_t Values {};</div>
+<div class="line"><span class="keywordtype">int</span> DimFrst;</div>
+<div class="line">std::array&lt;char, GMS_SSSIZE&gt; S {};</div>
+<div class="line"><span class="keywordflow">for</span>(<span class="keywordtype">int</span> N{1}; N&lt;=NrRecs; N++) {</div>
+<div class="line">   <span class="keywordflow">if</span>(gdx.gdxDataReadMap(N,IndxI,Values,DimFrst)) {</div>
 <div class="line">      std::cout &lt;&lt; <span class="stringliteral">&quot;Record = &quot;</span> &lt;&lt; N &lt;&lt; <span class="stringliteral">&quot;  &quot;</span> &lt;&lt; IndxI[0] &lt;&lt; <span class="stringliteral">&quot; = &quot;</span> &lt;&lt; Values[0];</div>
-<div class="line">      GetUEL(gdx,IndxI[0],S);</div>
-<div class="line">      std::cout &lt;&lt; <span class="stringliteral">&quot; with string = &quot;</span> &lt;&lt; S &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>;</div>
+<div class="line">      gdx.gdxGetUEL(IndxI[0],S.data());</div>
+<div class="line">      std::cout &lt;&lt; <span class="stringliteral">&quot; with string = &quot;</span> &lt;&lt; S.data() &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>;</div>
 <div class="line">   }</div>
 <div class="line">}</div>
 <div class="line"> </div>
 <div class="line"><span class="keywordflow">if</span>(!gdx.gdxDataReadDone())</div>
-<div class="line">   ReportGDXError();</div>
+<div class="line">   ReportGDXError(gdx);</div>
 <div class="line"> </div>
 <div class="line">NrRecs = gdx.gdxDataErrorCount();</div>
 <div class="line"><span class="keywordflow">if</span>(NrRecs &gt; 0)</div>
 <div class="line">   std::cout &lt;&lt; NrRecs &lt;&lt; <span class="stringliteral">&quot; records were skipped&quot;</span> &lt;&lt; std::endl;</div>
-</div><!-- fragment --><p >In this example we register a few unique elements using our \own integer values. After verifying that we can find the symbol and that the symbol represents a one dimensional parameter we can read the data. The index for the parameter is returned using the integers we used when registering our elements. When we read the records in sequence, the index returned will be sorted with the first index position the most significant.</p>
+</div><!-- fragment --><p >In this example we register a few unique elements using our own integer values. After verifying that we can find the symbol and that the symbol represents a one dimensional parameter we can read the data. The index for the parameter is returned using the integers we used when registering our elements. When we read the records in sequence, the index returned will be sorted with the first index position the most significant.</p>
 <p >After reading the data, we print the number of records that were skipped in the read routine.</p>
 <h2><a class="anchor" id="autotoc_md17"></a>
 Reading data using a filter</h2>
@@ -428,11 +476,11 @@ the record is flagged as an error record and the record will be skipped.    </td
 <div class="line">gdx.gdxUELRegisterDone();</div>
 <div class="line"><span class="comment">// Register the filter for set I; reference this filter with integer 123 (filter number)</span></div>
 <div class="line"><span class="keywordflow">if</span>(!gdx.gdxFilterRegisterStart(123))</div>
-<div class="line">   ReportGDXError();</div>
+<div class="line">   ReportGDXError(gdx);</div>
 <div class="line">gdx.gdxFilterRegister(1000);</div>
 <div class="line">gdx.gdxFilterRegister(2000);</div>
 <div class="line"><span class="keywordflow">if</span>(!gdx.gdxFilterRegisterDone())</div>
-<div class="line">   ReportGDXError();</div>
+<div class="line">   ReportGDXError(gdx);</div>
 <div class="line"> </div>
 <div class="line"><span class="comment">// set the filter actions</span></div>
 <div class="line">std::array filterAction {</div>
@@ -446,7 +494,7 @@ the record is flagged as an error record and the record will be skipped.    </td
 <div class="line"> </div>
 <div class="line"><span class="comment">// Read parameter A as a 2 dimensional parameter</span></div>
 <div class="line"><span class="keywordtype">int</span> SyNr;</div>
-<div class="line"><span class="keywordflow">if</span>(!gdx.gdxFindSymbol(<span class="stringliteral">&quot;A&quot;</span>, SyNr) {</div>
+<div class="line"><span class="keywordflow">if</span>(!gdx.gdxFindSymbol(<span class="stringliteral">&quot;A&quot;</span>, SyNr)) {</div>
 <div class="line">   std::cout &lt;&lt; <span class="stringliteral">&quot;**** Could not find symbol A&quot;</span> &lt;&lt; std::endl;</div>
 <div class="line">   exit(1);</div>
 <div class="line">}</div>
@@ -460,9 +508,11 @@ the record is flagged as an error record and the record will be skipped.    </td
 <div class="line">}</div>
 <div class="line"> </div>
 <div class="line"><span class="keywordtype">int</span> NrRecs;</div>
-<div class="line"><span class="keywordflow">if</span>(!gdx.gdxDataReadFilteredStart(SyNr, filterAction.data(), NrRecs));</div>
-<div class="line">   ReportGDXError();</div>
-<div class="line">   </div>
+<div class="line"><span class="keywordflow">if</span>(!gdx.gdxDataReadFilteredStart(SyNr, filterAction.data(), NrRecs))</div>
+<div class="line">   ReportGDXError(gdx);</div>
+<div class="line"> </div>
+<div class="line">gdxUelIndex_t IndxI {};</div>
+<div class="line">gdxValues_t Values {};</div>
 <div class="line"><span class="keywordtype">int</span> DimFrst;</div>
 <div class="line"><span class="keywordflow">for</span>(<span class="keywordtype">int</span> N{1}; N&lt;=NrRecs; N++) {</div>
 <div class="line">   <span class="keywordflow">if</span>(gdx.gdxDataReadMap(N, IndxI, Values, DimFrst)) {</div>
@@ -470,8 +520,8 @@ the record is flagged as an error record and the record will be skipped.    </td
 <div class="line">   }</div>
 <div class="line">}</div>
 <div class="line"> </div>
-<div class="line"><span class="keywordflow">if</span>(!gdx.gdxDataReadDone()</div>
-<div class="line">   ReportGDXError();</div>
+<div class="line"><span class="keywordflow">if</span>(!gdx.gdxDataReadDone())</div>
+<div class="line">   ReportGDXError(gdx);</div>
 <div class="line"> </div>
 <div class="line"><span class="comment">// see if there are new unique elements</span></div>
 <div class="line"><span class="keywordtype">int</span> NewLastMapped;</div>
@@ -479,11 +529,11 @@ the record is flagged as an error record and the record will be skipped.    </td
 <div class="line"><span class="keywordflow">if</span>(NewLastMapped &gt; LastMapped) {</div>
 <div class="line">   <span class="keywordflow">for</span>(<span class="keywordtype">int</span> N{LastMapped + 1}; N&lt;=NewLastMapped; N++) {</div>
 <div class="line">      std::array&lt;char, GMS_SSSIZE&gt; S {};</div>
-<div class="line">      gdx.gdxGetUel(N,S.data());</div>
+<div class="line">      gdx.gdxGetUEL(N,S.data());</div>
 <div class="line">      std::cout &lt;&lt; <span class="stringliteral">&quot;New element &quot;</span> &lt;&lt; N &lt;&lt; <span class="stringliteral">&quot; = &quot;</span> &lt;&lt; S.data() &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>;</div>
 <div class="line">   }</div>
 <div class="line">}</div>
-</div><!-- fragment --><p >A runnable version of this example can be found in the unit test suite under <code>/src/tests/gdxtests.cpp</code> as test case with the name "Test filter example from README".</p>
+</div><!-- fragment --><p >A runnable version of this example can be found in the unit test suite under <code>/src/tests/docexamplestests.cpp</code> as test case with the name "Test reading data using a filter".</p>
 <h2><a class="anchor" id="autotoc_md18"></a>
 Dealing with acronyms</h2>
 <p >In GAMS we can use acronyms in places where we can use a floating point number as in the following example:</p>
@@ -504,24 +554,24 @@ Dealing with acronyms</h2>
 <div class="line">  TGXFileObj gdx;</div>
 <div class="line">  gdx.gdxOpenWriteEx( testFn, <span class="stringliteral">&quot;testing&quot;</span>, 0, ErrNr);</div>
 <div class="line"> </div>
-<div class="line">  <span class="comment">//register some unique elements</span></div>
+<div class="line">  <span class="comment">//register the unique elements i1..i5</span></div>
 <div class="line">  gdx.gdxUELRegisterRawStart();</div>
-<div class="line">  <span class="keywordflow">for</span>(<span class="keywordtype">int</span> N{}; N&lt;5; N++)</div>
+<div class="line">  <span class="keywordflow">for</span>(<span class="keywordtype">int</span> N{1}; N&lt;=5; N++)</div>
 <div class="line">  {</div>
-<div class="line">     std::array&lt;char, 32&gt; buf {<span class="stringliteral">&quot;uel&quot;</span>};</div>
-<div class="line">     <span class="keyword">auto</span> [ptr, ec] = std::to_chars(buf.data()+3, buf.data()+buf.size()-1, N);</div>
+<div class="line">     std::array&lt;char, 32&gt; buf {<span class="stringliteral">&quot;i&quot;</span>};</div>
+<div class="line">     <span class="keyword">auto</span> [ptr, ec] = std::to_chars(buf.data()+1, buf.data()+buf.size()-1, N);</div>
 <div class="line">     *ptr = <span class="charliteral">&#39;\0&#39;</span>;</div>
 <div class="line">     gdx.gdxUELRegisterRaw( buf.data() );</div>
 <div class="line">  }</div>
 <div class="line">  gdx.gdxUELRegisterDone();</div>
 <div class="line"> </div>
-<div class="line">  <span class="comment">//write a parameter with two acronyms</span></div>
+<div class="line">  <span class="comment">//write a parameter with two acronyms (acronym indices 2 and 4 for i2 and i4)</span></div>
 <div class="line">  TgdxUELIndex uels;</div>
 <div class="line">  TgdxValues values;</div>
 <div class="line">  gdx.gdxDataWriteRawStart( <span class="stringliteral">&quot;symb1&quot;</span>, <span class="stringliteral">&quot;text for symb1&quot;</span>, 1, dt_par, 0);</div>
-<div class="line">  <span class="keywordflow">for</span>(<span class="keywordtype">int</span> N{}; N&lt;5; N++) {</div>
+<div class="line">  <span class="keywordflow">for</span>(<span class="keywordtype">int</span> N{1}; N&lt;=5; N++) {</div>
 <div class="line">     uels[0] = N;</div>
-<div class="line">     values[vallevel] = (N == 1 || N == 3) ? gdx.gdxAcronymValue( N ) : N;</div>
+<div class="line">     values[vallevel] = (N == 2 || N == 4) ? gdx.gdxAcronymValue( N ) : N;</div>
 <div class="line">     gdx.gdxDataWriteRaw( uels.data(), values.data());</div>
 <div class="line">  }</div>
 <div class="line">  gdx.gdxDataWriteDone();</div>
@@ -529,7 +579,7 @@ Dealing with acronyms</h2>
 <div class="line">  <span class="comment">//provide the names for the acronyms used</span></div>
 <div class="line">  <span class="keywordtype">int</span> acrindx;</div>
 <div class="line">  <span class="keywordtype">char</span> acrtext[256], acrname[256];</div>
-<div class="line">  <span class="keywordflow">for</span>(<span class="keywordtype">int</span> N{}; N&lt;gdx.gdxAcronymCount(); N++) {</div>
+<div class="line">  <span class="keywordflow">for</span>(<span class="keywordtype">int</span> N{1}; N&lt;=gdx.gdxAcronymCount(); N++) {</div>
 <div class="line">     gdx.gdxAcronymGetInfo( N, acrname, acrtext, acrindx);</div>
 <div class="line">     <span class="keywordflow">if</span>(acrindx == 2)</div>
 <div class="line">        gdx.gdxAcronymSetInfo( N, <span class="stringliteral">&quot;acro1&quot;</span>, <span class="stringliteral">&quot;Some text for acro1&quot;</span>, acrindx);</div>
@@ -567,7 +617,7 @@ Dealing with acronyms</h2>
 <div class="line">  gdx.gdxDataReadRawStart( 1, NrRecs);</div>
 <div class="line">  <span class="keywordflow">while</span>(gdx.gdxDataReadRaw( UELs.data(), Vals.data(), FDim)) {</div>
 <div class="line">     <span class="keywordflow">if</span>( <span class="keywordtype">int</span> N = gdx.gdxAcronymIndex( Vals[vallevel] ); !N)</div>
-<div class="line">        std::cout &lt;&lt; Vals[vallevel];</div>
+<div class="line">        std::cout &lt;&lt; Vals[vallevel] &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>;</div>
 <div class="line">     <span class="keywordflow">else</span></div>
 <div class="line">        std::cout &lt;&lt; <span class="stringliteral">&quot;Acronym: index = &quot;</span> &lt;&lt; N &lt;&lt; <span class="charliteral">&#39;\n&#39;</span>;</div>
 <div class="line">  }</div>
@@ -578,8 +628,8 @@ Dealing with acronyms</h2>
 <div class="line">  <span class="keywordflow">if</span>(ErrNr) {</div>
 <div class="line">     <span class="keywordtype">char</span> ErrMsg[256];</div>
 <div class="line">     gdx.gdxErrorStr(ErrNr, ErrMsg);</div>
-<div class="line">     std::cout &lt;&lt; <span class="stringliteral">&quot;Error reading file = &quot;</span> &lt;&lt; ErrMsg;</div>
-<div class="line">     FAIL(<span class="stringliteral">&quot;Error reading file = &quot;</span>, ErrMsg);</div>
+<div class="line">     std::cout &lt;&lt; <span class="stringliteral">&quot;Error reading file = &quot;</span> &lt;&lt; ErrMsg &lt;&lt; std::endl;</div>
+<div class="line">     exit(1);</div>
 <div class="line">  }</div>
 <div class="line">}</div>
 </div><!-- fragment --><h1><a class="anchor" id="autotoc_md19"></a>

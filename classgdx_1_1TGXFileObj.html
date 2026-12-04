@@ -150,6 +150,9 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>SetTraceLevel</b> (Tr
 <tr class="memitem:a5b6f65808adc5fb6d77b88c8d30aba7e"><td class="memItemLeft" align="right" valign="top">int64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classgdx_1_1TGXFileObj.html#a5b6f65808adc5fb6d77b88c8d30aba7e">gdxGetMemoryUsed</a> ()</td></tr>
 <tr class="memdesc:a5b6f65808adc5fb6d77b88c8d30aba7e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the number of bytes used by the data objects.  <a href="classgdx_1_1TGXFileObj.html#a5b6f65808adc5fb6d77b88c8d30aba7e">More...</a><br /></td></tr>
 <tr class="separator:a5b6f65808adc5fb6d77b88c8d30aba7e"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:af26bdbdb7935c3b7d56e2e4303691e37"><td class="memItemLeft" align="right" valign="top"><a id="af26bdbdb7935c3b7d56e2e4303691e37" name="af26bdbdb7935c3b7d56e2e4303691e37"></a>
+int&#160;</td><td class="memItemRight" valign="bottom"><b>UELRegisterMap</b> (int UMap, std::string_view sv)</td></tr>
+<tr class="separator:af26bdbdb7935c3b7d56e2e4303691e37"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr><td colspan="2"><div class="groupHeader">Acronyms</div></td></tr>
 <tr class="memitem:afce3c472c7b5a8567740ff415a4802fa"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classgdx_1_1TGXFileObj.html#afce3c472c7b5a8567740ff415a4802fa">gdxAcronymAdd</a> (const char *AName, const char *Txt, int AIndx)</td></tr>
 <tr class="memdesc:afce3c472c7b5a8567740ff415a4802fa"><td class="mdescLeft">&#160;</td><td class="mdescRight">Add a new acronym entry. This can be used to add entries before data is written. Returns negative value (&lt;0) if the entry is not added.  <a href="classgdx_1_1TGXFileObj.html#afce3c472c7b5a8567740ff415a4802fa">More...</a><br /></td></tr>
@@ -3020,7 +3023,7 @@ When reading a GDX file, the index is returned as the level value when reading a
 <div class="line"><span class="keywordflow">if</span>(ErrCode) {</div>
 <div class="line">  [ ... ]</div>
 <div class="line">}</div>
-<div class="ttc" id="aclassgdx_1_1TGXFileObj_html_a9268d285293eb63d374db219b84b3dab"><div class="ttname"><a href="classgdx_1_1TGXFileObj.html#a9268d285293eb63d374db219b84b3dab">gdx::TGXFileObj::gdxOpenAppend</a></div><div class="ttdeci">int gdxOpenAppend(const char *FileName, const char *Producer, int &amp;ErrNr)</div><div class="ttdoc">Open an existing GDX file for output. Non-zero if the file can be opened, zero otherwise.</div><div class="ttdef"><b>Definition:</b> gxfile.cpp:3505</div></div>
+<div class="ttc" id="aclassgdx_1_1TGXFileObj_html_a9268d285293eb63d374db219b84b3dab"><div class="ttname"><a href="classgdx_1_1TGXFileObj.html#a9268d285293eb63d374db219b84b3dab">gdx::TGXFileObj::gdxOpenAppend</a></div><div class="ttdeci">int gdxOpenAppend(const char *FileName, const char *Producer, int &amp;ErrNr)</div><div class="ttdoc">Open an existing GDX file for output. Non-zero if the file can be opened, zero otherwise.</div><div class="ttdef"><b>Definition:</b> gxfile.cpp:3512</div></div>
 </div><!-- fragment --> </dd></dl>
 <dl class="section see"><dt>See also</dt><dd>gdxOpenRead, gdxOpenWrite, gdxOpenWriteEx </dd></dl>
 
@@ -3225,7 +3228,7 @@ When reading a GDX file, the index is returned as the level value when reading a
 <div class="line">[ ... ]</div>
 <div class="line">}</div>
 <div class="ttc" id="aclassgdx_1_1TGXFileObj_html_ae2898bf8665047a95a703b02591b10e9"><div class="ttname"><a href="classgdx_1_1TGXFileObj.html#ae2898bf8665047a95a703b02591b10e9">gdx::TGXFileObj::gdxOpenWriteEx</a></div><div class="ttdeci">int gdxOpenWriteEx(const char *FileName, const char *Producer, int Compr, int &amp;ErrNr)</div><div class="ttdoc">Create a GDX file for writing with explicitly given compression flag. Non-zero if the file can be ope...</div><div class="ttdef"><b>Definition:</b> gxfile.cpp:396</div></div>
-<div class="ttc" id="aclassgdx_1_1TGXFileObj_html_aeda0d9beb064414bd05fdfadac234d21"><div class="ttname"><a href="classgdx_1_1TGXFileObj.html#aeda0d9beb064414bd05fdfadac234d21">gdx::TGXFileObj::gdxAutoConvert</a></div><div class="ttdeci">int gdxAutoConvert(int NV)</div><div class="ttdoc">Returns the value of the AutoConvert variable and sets the variable to nv. When we close a new GDX fi...</div><div class="ttdef"><b>Definition:</b> gxfile.cpp:3331</div></div>
+<div class="ttc" id="aclassgdx_1_1TGXFileObj_html_aeda0d9beb064414bd05fdfadac234d21"><div class="ttname"><a href="classgdx_1_1TGXFileObj.html#aeda0d9beb064414bd05fdfadac234d21">gdx::TGXFileObj::gdxAutoConvert</a></div><div class="ttdeci">int gdxAutoConvert(int NV)</div><div class="ttdoc">Returns the value of the AutoConvert variable and sets the variable to nv. When we close a new GDX fi...</div><div class="ttdef"><b>Definition:</b> gxfile.cpp:3338</div></div>
 </div><!-- fragment --> </dd></dl>
 <dl class="section see"><dt>See also</dt><dd>gdxOpenRead, gdxOpenWrite, gdxAutoConvert </dd></dl>
 
