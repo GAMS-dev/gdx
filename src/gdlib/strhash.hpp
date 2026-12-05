@@ -169,7 +169,7 @@ protected:
 
    bool EntryEqual( const char *ps1, const char *ps2, size_t ps2len )
    {
-      return utils::sameTextInvariant( ps1, std::string_view(ps2, ps2len) );
+      return utils::sameText<caseInsensitive>( ps1, std::string_view(ps2, ps2len) );
    }
 
    int Compare( const char *ps1, const char *ps2 )

@@ -1790,6 +1790,55 @@ TEST_CASE( "Test writing and reading set element texts more exhaustively" )
    fs::remove( fn );
 }
 
+// Two set texts that differ only in case and have the same hash in the (case-sensitive) set text list
+static const std::array<std::string, 2> caseCollidingTexts { "abkqxhnmjt"s, "AbkqXhNMjt"s };
+
+// Reads set s (symbol 1, two elements) and checks each element's text
+static void checkCaseCollidingTextsRead( TGXFileObj &pgx )
+{
+   int nrRecs, dimFrst, elemNode;
+   TgdxUELIndex keys;
+   TgdxValues values;
+   char elemTxt[GMS_SSSIZE];
+   REQUIRE( pgx.gdxDataReadRawStart( 1, nrRecs ) );
+   REQUIRE_EQ( 2, nrRecs );
+   for( const auto &txt: caseCollidingTexts )
+   {
+      REQUIRE( pgx.gdxDataReadRaw( keys.data(), values.data(), dimFrst ) );
+      REQUIRE( pgx.gdxGetElemText( static_cast<int>( values[GMS_VAL_LEVEL] ), elemTxt, elemNode ) );
+      REQUIRE_EQ( txt, elemTxt );
+   }
+   REQUIRE( pgx.gdxDataReadDone() );
+}
+
+TEST_CASE( "Set texts that differ only in case and collide in the set text hash get their own text numbers" )
+{
+   const std::string fn { "casecollidingtexts.gdx" };
+   testWrite( fn, [&]( TGXFileObj &pgx ) {
+      REQUIRE( pgx.gdxUELRegisterRawStart() );
+      REQUIRE( pgx.gdxUELRegisterRaw( "i1" ) );
+      REQUIRE( pgx.gdxUELRegisterRaw( "i2" ) );
+      REQUIRE( pgx.gdxUELRegisterDone() );
+      int txtNr1, txtNr2;
+      REQUIRE( pgx.gdxAddSetText( caseCollidingTexts[0].c_str(), txtNr1 ) );
+      REQUIRE( pgx.gdxAddSetText( caseCollidingTexts[1].c_str(), txtNr2 ) );
+      REQUIRE_EQ( 1, txtNr1 );
+      REQUIRE_EQ( 2, txtNr2 );
+      REQUIRE( pgx.gdxDataWriteRawStart( "s", "case pair", 1, dt_set, 0 ) );
+      TgdxUELIndex keys {};
+      TgdxValues values {};
+      keys[0] = 1;
+      values[GMS_VAL_LEVEL] = txtNr1;
+      REQUIRE( pgx.gdxDataWriteRaw( keys.data(), values.data() ) );
+      keys[0] = 2;
+      values[GMS_VAL_LEVEL] = txtNr2;
+      REQUIRE( pgx.gdxDataWriteRaw( keys.data(), values.data() ) );
+      REQUIRE( pgx.gdxDataWriteDone() );
+   } );
+   testRead( fn, checkCaseCollidingTextsRead );
+   fs::remove( fn );
+}
+
 TEST_CASE( "Debug issue with SymbolSetDomain and write raw domain check uncovered by emp_oa_gams_jams test" )
 {
    std::string fn { "domaincheck.gdx" };

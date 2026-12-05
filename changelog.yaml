@@ -1,4 +1,6 @@
 ---
+- 7.12.4:
+    - Fixed set element texts that differ only in case being merged into one text when writing or reading a GDX file (regression in 7.12.3).
 - 7.12.3:
     - Fixed the acronym number range check in `gdxAcronymSetInfo` and `gdxAcronymGetMapping`. An invalid number now returns an error instead of reading out of bounds.
     - Fixed the C++ examples in the README. They are now checked by unit tests.
