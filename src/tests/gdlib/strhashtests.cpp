@@ -66,7 +66,7 @@ struct CaseSensitiveListWithHash : TXCSStrHashList<int> {
 TEST_CASE( "Case-sensitive list keeps strings that differ only in case apart when their hashes collide" )
 {
    // "abkqxhnmjt" and "AbkqXhNMjt" have the same case-sensitive hash in a small table (997 buckets), so AddObject
-   // compares them with EntryEqual, which must not ignore case for TXCSStrHashList, but does for TXStrHashList 
+   // compares them with EntryEqual, which must not ignore case for TXCSStrHashList, but does for TXStrHashList
    CaseSensitiveListWithHash shlst;
    const int n1 { shlst.Add( "abkqxhnmjt", 10 ) };
    REQUIRE_EQ( shlst.Hash( "abkqxhnmjt" ), shlst.Hash( "AbkqXhNMjt" ) );
