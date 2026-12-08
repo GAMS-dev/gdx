@@ -1,0 +1,6 @@
+--- GDX File : Symbols=27 UELs=142
+*** Dummy entry rr unknown in line 16: r  rr
+*** Dummy text missing in line 16: r  rr
+--- VEDA Cube: Dimensions=4 Entries=1 Text=1 SubSets=0
+--- VEDA Cube: DataRecords=8
+*** Internal error: Assertion failure (k >= 1)

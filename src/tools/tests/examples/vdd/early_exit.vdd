@@ -1,0 +1,16 @@
+* rp has two dimensions, but the tab Process only one. gdx2veda stops
+* while writing the .vds file, with exit code 0 and partly written files.
+[Dimensions]
+Attribute  a
+Process    p
+
+[DataEntries]
+COST  cost  p
+
+[DimensionText]
+p  p
+
+[SubSets]
+fossil  fossil  p
+fossil  rp      p
+renew   renew   p

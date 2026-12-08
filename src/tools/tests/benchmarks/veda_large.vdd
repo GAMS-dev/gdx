@@ -1,0 +1,23 @@
+* Cube definition for the large gdx2veda benchmark example
+[DataBaseName]
+Benchmark
+
+[Dimensions]
+Attribute  a
+Region     r
+Process    p
+Period     t
+TimeSlice  s
+
+[DataEntries]
+VAR_ACT  act   r p t s
+VAR_CAP  cap   r p t
+COST     cost  p t
+
+[DimensionTextAll]
+r  r
+p  p
+s  s
+
+[SubSets]
+fossil  fossil  p

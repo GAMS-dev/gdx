@@ -1,0 +1,30 @@
+* Errors in [Options] SetsAllowed and the parent sections. The [ParentSubSets]
+* line without a fourth token ends the parsing, so the [SubSets] are not read.
+[Dimensions]
+Attribute  a
+Region     r
+Process    p
+Period     t
+
+[ParentSubSets]
+early  rp  Region Process
+
+[ParentDimension]
+Region Process
+
+[Options]
+SetsAllowed Region zz Process
+
+[DataEntries]
+CAP  cap  r p t
+
+[ParentDimensionTextAll]
+rp  zz Process
+
+[ParentSubSets]
+s1  rp  zz Process
+s2  rp  Region zz
+s3  rp  Region
+
+[SubSets]
+ignored  fossil  p

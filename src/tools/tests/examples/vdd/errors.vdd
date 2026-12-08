@@ -1,0 +1,41 @@
+stray line before any section
+[Dimensions]
+Attribute  a
+Region     r
+Region     rr
+Process    p p2
+Period     t
+
+[DataEntries]
+CAP      cap     r p t
+MISSING  nosuch  r
+WRONGDIM cost    r p
+BADSUFF  act.xx  r p t
+NOSUFF   act     r p t
+SETSUFF  fossil.l p
+PARSUFF  cost.m  p
+DUP      cap     r r t
+UNKNOWN  cap     r p zz
+"unmatched quote
+       ,
+
+[DimensionText]
+nosuch  r
+cap     r
+p       r p
+growth  r
+
+[Options]
+ValueDim 3
+ValueDim x
+Format xml
+NoSuchOption
+
+[SpecialValues]
+PINF 1
+
+[SubSets]
+s1
+s2 fossil
+s3 fossil zz
+s4 fossil a

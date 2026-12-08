@@ -1,4 +1,6 @@
 ---
+- 7.12.5:
+    - Added gdx2veda, a C++ port of the Delphi tool that writes the data of a GDX file as VEDA cube files (`.vd`, `.vde`, `.vds`) as defined by a `.vdd` file. Its output matches the Delphi version byte for byte. On faulty `.vdd` files that make the Delphi version fail an assertion or crash, it stops with an internal error and exit code 1.
 - 7.12.4:
     - Fixed set element texts that differ only in case being merged into one text when writing or reading a GDX file (regression in 7.12.3).
 - 7.12.3:

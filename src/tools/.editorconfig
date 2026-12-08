@@ -11,5 +11,9 @@ insert_final_newline = true
 [*.md]
 trim_trailing_whitespace = false
 
+# Golden files keep the legacy gdx2veda's output byte for byte
+[tests/output/gdx2veda/**]
+trim_trailing_whitespace = false
+
 [*.{py,toml}]
 indent_size = 4

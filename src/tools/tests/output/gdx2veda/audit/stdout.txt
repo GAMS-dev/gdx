@@ -1,0 +1,1 @@
+GMS2VEDA         54.7.0 8b4e16d1 Nov 9, 2026           DAC arm 64bit/macOS    

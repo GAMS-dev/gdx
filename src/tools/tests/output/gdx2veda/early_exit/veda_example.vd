@@ -1,0 +1,15 @@
+*  GDX2VEDAversion- 2005-10-07
+*         ImportID- Scenario:veda_example
+*       VEDAFlavor- MyVEDA
+*       Dimensions- Attribute;Process;PV
+*      SetsAllowed- Process
+*        FieldSize- Attribute:63;Process:63;PV:20
+*       NotIndexed- PV
+*         ValueDim- PV
+*  DefaultValueDim- PV
+*   FieldSeparator- ,
+*        TextDelim- "
+
+"COST","wind",3
+"COST","coal",1E20
+"COST","solar",-0.5

@@ -1,0 +1,6 @@
+--- GDX File : Symbols=27 UELs=142
+--- VEDA Cube: Dimensions=4 Entries=2 Text=0 SubSets=0
+--- VEDA Cube: DataRecords=16
+*** Literal nosuch not a valid UEL in GDX file
+--- VEDA Cube: TextRecords=0
+--- VEDA Cube: SubSRecords=0

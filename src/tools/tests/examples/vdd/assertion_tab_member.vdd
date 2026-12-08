@@ -1,0 +1,10 @@
+* A tab member named like its tab. The Delphi gdx2veda fails an assertion
+* while writing the .vd file.
+[Dimensions]
+Attribute  a
+Region     Region
+Process    p
+Period     t
+
+[DataEntries]
+CAP  cap  Region p t

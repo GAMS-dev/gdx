@@ -2,10 +2,11 @@ import sys
 from pathlib import Path
 
 from ..common import TESTS_DIRECTORY_PATH, ExecutableName
-from .common import benchmark_executable
+from .common import benchmark_executable, warn_unless_release_build
 
 
 def main() -> int:
+    warn_unless_release_build()
     commands: dict[ExecutableName, list[str | Path]] = {
         "gdxdump": [
             TESTS_DIRECTORY_PATH / "gdxfiles" / "large" / "20_front.gdx",

@@ -1,0 +1,37 @@
+--- GDX File : Symbols=27 UELs=142
+*** Looking for section headers in line 1: stray line before any section
+*** Unknown GDX suffix in line 13: BADSUFF  act.xx  r p t
+*** The dummy argument r is not unique in line 17: DUP      cap     r r t
+*** Unknown Dummy Dimension zz in line 18: UNKNOWN  cap     r p zz
+*** Unmatched " for token 1 in line 19: "unmatched quote
+*** Missing GDX name in line 19: "unmatched quote
+*** Missing GDX name in line 20:        ,
+*** ValueDim value illegal:3 in line 29: ValueDim 3
+*** ValueDim value not recognized:x in line 30: ValueDim x
+*** ValueDim value illegal:x in line 30: ValueDim x
+*** format option needs csv or veda as argument
+*** Unexpected option:NoSuchOption in line 32: NoSuchOption
+*** Unexpected token:PINF in line 35: PINF 1
+*** Missing gams name in line 38: s1
+*** Missing dimension name in line 39: s2 fossil
+*** Unknown dimension zz in line 40: s3 fossil zz
+*** Cannot define subsets for a in line 41: s4 fossil a
+--- VEDA Cube: Dimensions=5 Entries=11 Text=4 SubSets=4
+*** Did not find GAMS name nosuch in GDX file
+*** Symbol dimensions do not match for GAMS name cost
+*** GDX dimension=1 VDD dimension is 2
+*** Suffix missing for GAMS symbol act
+*** Suffix missing for GAMS symbol act
+*** Suffix not allowed for GAMS symbol fossil
+*** Suffix not allowed for GAMS symbol cost
+*** Symbol dimensions do not match for GAMS name cap
+*** GDX dimension=3 VDD dimension is 2
+*** Symbol dimensions do not match for GAMS name cap
+*** GDX dimension=3 VDD dimension is 2
+*** Did not find GAMS name  in GDX file
+*** Did not find GAMS name  in GDX file
+--- VEDA Cube: DataRecords=8
+*** Did not find GAMS text/set name "nosuch" in GDX file
+*** Gams text "cap" not a set
+*** Dimension mismatch: Dim(p)=1  Dim in [DimensionText]=2
+*** Gams text "growth" not a set

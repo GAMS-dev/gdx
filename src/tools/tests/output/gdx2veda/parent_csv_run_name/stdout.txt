@@ -1,0 +1,6 @@
+--- GDX File : Symbols=27 UELs=142
+--- VEDA Cube: Dimensions=5 Entries=2 Text=2 SubSets=3
+--- VEDA Cube: DataRecords=12
+*** Missing element parent in set scenario
+--- VEDA Cube: TextRecords=13
+--- VEDA Cube: SubSRecords=8

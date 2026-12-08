@@ -1,0 +1,50 @@
+* Dimensions  = 5
+* DataEntries = 2
+* TextEntries = 2
+* SubSets     = 3
+* Attribute   = 1
+* Errors      = 0
+
+[Dimensions]
+
+   Attribute                    "a"
+   Region                       "r"
+   Process                      "p"
+   Commodity                    "c"
+   Period                       "t"
+
+[DataEntries]
+
+   "CAP"            cap              "r"  "p"  "t"
+   "FLOW"           flow             "r"  "p"  "c"  /summer/  /day/
+
+[ParentDimension]
+
+   Region Process Commodity
+
+[DimensionText]
+
+
+[DimensionTextAll]
+
+   attr           "a" 
+   c              "c" 
+
+[ParentDimensionTextAll]
+
+   rp Region Process
+   pr Process Region
+
+[SubSets]
+
+   "fossil"         fossil         "p" 
+
+[ParentSubSets]
+
+   "byprocess"      pr             "p" "Region" 
+   "regional"       rp             "Region" "p" 
+
+[Options]
+TupleSeparator "."
+
+

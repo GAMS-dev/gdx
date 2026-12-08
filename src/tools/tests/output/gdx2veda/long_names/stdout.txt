@@ -1,0 +1,5 @@
+--- GDX File : Symbols=27 UELs=142
+--- VEDA Cube: Dimensions=3 Entries=1 Text=1 SubSets=1
+--- VEDA Cube: DataRecords=2
+--- VEDA Cube: TextRecords=3
+--- VEDA Cube: SubSRecords=1

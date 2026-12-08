@@ -1,0 +1,36 @@
+*  GDX2VEDAversion- 2005-10-07
+*         ImportID- Scenario:veda_example
+*       VEDAFlavor- Options test
+*       Dimensions- Attribute;Region;Process;Commodity;Period;TimeSlice;PV;DV
+*      SetsAllowed- Region;TimeSlice
+*        FieldSize- Attribute:63;Region:63;Process:63;Commodity:63;Period:63;TimeSlice:63;PV:20;DV:20
+*       NotIndexed- PV;DV
+*         ValueDim- PV;DV
+*  DefaultValueDim- PV
+*   FieldSeparator- ,
+*        TextDelim- "
+
+"CAP","north","wind","-","2020","-",10.5,0
+"CAP","north","coal","-","2020","-","eps value",0
+"CAP","south","gas","-","2030","-","INF",0
+"CAP","east","wind","-","2030","-",1.234567890123E-5,0
+"CAP","east","gas","-","2020","-",-1e31,0
+"ACT.LM","north","wind","-","2020","-",5,0
+"ACT.LM","north","coal","-","2030","-",0,2.5
+"ACT.LM","east","gas","-","2025","-",7.5,"eps value"
+"ACT.L","north","wind","-","2020","-",5,0
+"ACT.L","north","coal","-","2030","-",0,0
+"ACT.L","east","gas","-","2025","-",7.5,0
+"ACT.M","north","wind","-","2020","-",0,0
+"ACT.M","north","coal","-","2030","-",2.5,0
+"ACT.M","east","gas","-","2025","-","eps value",0
+"BAL","north","-","elc","2020","-",1,0.25
+"BAL","south","-","co2","2025","-",0,"eps value"
+"COSTLM","-","wind","-","-","-",3,0
+"COSTLM","-","coal","-","-","-",1E20,0
+"COSTLM","-","solar","-","-","-",-0.5,0
+"FLOW","north","coal","elc","-","-day",1,0
+"FLOW","south","gas","elc","-","-night",3,0
+"SD","-","-","-","-","summer-day",13,0
+"SD","-","-","-","-","summer-night",0,0
+"SD","-","-","-","-","winter-day",14,0

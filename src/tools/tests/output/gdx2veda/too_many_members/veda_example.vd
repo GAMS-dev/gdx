@@ -1,0 +1,20 @@
+*  GDX2VEDAversion- 2005-10-07
+*         ImportID- Scenario:veda_example
+*       VEDAFlavor- MyVEDA
+*       Dimensions- Attribute;Region;Process;Period;Big;PV
+*      SetsAllowed- Region;Process;Period;Big
+*        FieldSize- Attribute:63;Region:63;Process:63;Period:63;Big:63;PV:20
+*       NotIndexed- PV
+*         ValueDim- PV
+*  DefaultValueDim- PV
+*   FieldSeparator- ,
+*        TextDelim- "
+
+"CAP","north","wind","2030","-",0
+"CAP","north","wind","2020","-",10.5
+"CAP","north","coal","2020","-",0
+"CAP","south","gas","2030","-",+1e30
+"CAP","south","solar","2025","-",9999999999
+"CAP","east","wind","2030","-",1.234567890123E-5
+"CAP","east","coal","2025","-",8888888888
+"CAP","east","gas","2020","-",-1e30

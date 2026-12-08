@@ -18,6 +18,7 @@ class OutputPaths:
     gdxdump: Path
     gdxdiff: Path
     gdxmerge: Path
+    gdx2veda: Path
 
 
 @dataclass(frozen=True)
@@ -53,12 +54,13 @@ DIRECTORY_PATHS = DirectoryPaths(
         gdxdump=TESTS_DIRECTORY_PATH / "output" / "gdxdump",
         gdxdiff=TESTS_DIRECTORY_PATH / "output" / "gdxdiff",
         gdxmerge=TESTS_DIRECTORY_PATH / "output" / "gdxmerge",
+        gdx2veda=TESTS_DIRECTORY_PATH / "output" / "gdx2veda",
     ),
     results=TESTS_DIRECTORY_PATH / "results",
 )
 
 
-type ExecutableName = Literal["gdxdump", "gdxdiff", "gdxmerge"]
+type ExecutableName = Literal["gdxdump", "gdxdiff", "gdxmerge", "gdx2veda"]
 
 type ShadowKind = Literal["directory", "file"]
 SHADOW_KINDS: tuple[ShadowKind, ...] = ("directory", "file")

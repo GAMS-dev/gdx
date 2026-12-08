@@ -1,0 +1,20 @@
+[Options]
+Format csv
+ValueDim 2
+
+[Dimensions]
+Attribute a
+Region r
+Process p
+Period t
+
+[DataEntries]
+CAP cap r p t
+ACT act.lm r p t
+GROWTH growth r /2050/
+
+[DimensionText]
+r r
+
+[SubSets]
+fossil fossil p

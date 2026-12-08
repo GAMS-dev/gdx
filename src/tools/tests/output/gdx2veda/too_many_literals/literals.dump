@@ -1,0 +1,138 @@
+* Dimensions  = 2
+* DataEntries = 101
+* TextEntries = 0
+* SubSets     = 0
+* Attribute   = 1
+* Errors      = 1
+
+[Dimensions]
+
+   Attribute                    "a"
+   Process                      "p"
+
+[DataEntries]
+
+   "COST1"          cost             /wind/
+   "COST2"          cost             /wind/
+   "COST3"          cost             /wind/
+   "COST4"          cost             /wind/
+   "COST5"          cost             /wind/
+   "COST6"          cost             /wind/
+   "COST7"          cost             /wind/
+   "COST8"          cost             /wind/
+   "COST9"          cost             /wind/
+   "COST10"         cost             /wind/
+   "COST11"         cost             /wind/
+   "COST12"         cost             /wind/
+   "COST13"         cost             /wind/
+   "COST14"         cost             /wind/
+   "COST15"         cost             /wind/
+   "COST16"         cost             /wind/
+   "COST17"         cost             /wind/
+   "COST18"         cost             /wind/
+   "COST19"         cost             /wind/
+   "COST20"         cost             /wind/
+   "COST21"         cost             /wind/
+   "COST22"         cost             /wind/
+   "COST23"         cost             /wind/
+   "COST24"         cost             /wind/
+   "COST25"         cost             /wind/
+   "COST26"         cost             /wind/
+   "COST27"         cost             /wind/
+   "COST28"         cost             /wind/
+   "COST29"         cost             /wind/
+   "COST30"         cost             /wind/
+   "COST31"         cost             /wind/
+   "COST32"         cost             /wind/
+   "COST33"         cost             /wind/
+   "COST34"         cost             /wind/
+   "COST35"         cost             /wind/
+   "COST36"         cost             /wind/
+   "COST37"         cost             /wind/
+   "COST38"         cost             /wind/
+   "COST39"         cost             /wind/
+   "COST40"         cost             /wind/
+   "COST41"         cost             /wind/
+   "COST42"         cost             /wind/
+   "COST43"         cost             /wind/
+   "COST44"         cost             /wind/
+   "COST45"         cost             /wind/
+   "COST46"         cost             /wind/
+   "COST47"         cost             /wind/
+   "COST48"         cost             /wind/
+   "COST49"         cost             /wind/
+   "COST50"         cost             /wind/
+   "COST51"         cost             /wind/
+   "COST52"         cost             /wind/
+   "COST53"         cost             /wind/
+   "COST54"         cost             /wind/
+   "COST55"         cost             /wind/
+   "COST56"         cost             /wind/
+   "COST57"         cost             /wind/
+   "COST58"         cost             /wind/
+   "COST59"         cost             /wind/
+   "COST60"         cost             /wind/
+   "COST61"         cost             /wind/
+   "COST62"         cost             /wind/
+   "COST63"         cost             /wind/
+   "COST64"         cost             /wind/
+   "COST65"         cost             /wind/
+   "COST66"         cost             /wind/
+   "COST67"         cost             /wind/
+   "COST68"         cost             /wind/
+   "COST69"         cost             /wind/
+   "COST70"         cost             /wind/
+   "COST71"         cost             /wind/
+   "COST72"         cost             /wind/
+   "COST73"         cost             /wind/
+   "COST74"         cost             /wind/
+   "COST75"         cost             /wind/
+   "COST76"         cost             /wind/
+   "COST77"         cost             /wind/
+   "COST78"         cost             /wind/
+   "COST79"         cost             /wind/
+   "COST80"         cost             /wind/
+   "COST81"         cost             /wind/
+   "COST82"         cost             /wind/
+   "COST83"         cost             /wind/
+   "COST84"         cost             /wind/
+   "COST85"         cost             /wind/
+   "COST86"         cost             /wind/
+   "COST87"         cost             /wind/
+   "COST88"         cost             /wind/
+   "COST89"         cost             /wind/
+   "COST90"         cost             /wind/
+   "COST91"         cost             /wind/
+   "COST92"         cost             /wind/
+   "COST93"         cost             /wind/
+   "COST94"         cost             /wind/
+   "COST95"         cost             /wind/
+   "COST96"         cost             /wind/
+   "COST97"         cost             /wind/
+   "COST98"         cost             /wind/
+   "COST99"         cost             /wind/
+   "COST100"        cost             /wind/
+   "COST101"        cost             /wind/
+
+[ParentDimension]
+
+
+[DimensionText]
+
+
+[DimensionTextAll]
+
+
+[ParentDimensionTextAll]
+
+
+[SubSets]
+
+
+[ParentSubSets]
+
+
+[Options]
+TupleSeparator "."
+
+

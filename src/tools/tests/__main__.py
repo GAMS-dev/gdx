@@ -4,6 +4,7 @@ import unittest
 
 import gams
 
+from .gdx2veda import TestGdx2Veda
 from .gdxdiff import TestGdxDiff
 from .gdxdump import TestGdxDump
 from .gdxmerge import TestGdxMerge
@@ -40,10 +41,14 @@ def main() -> int:
             case "gdxmerge" | "merge":
                 suite.addTests(loader.loadTestsFromTestCase(TestGdxMerge))
 
+            case "gdx2veda" | "veda":
+                suite.addTests(loader.loadTestsFromTestCase(TestGdx2Veda))
+
             case _:
                 suite.addTests(loader.loadTestsFromTestCase(TestGdxDump))
                 suite.addTests(loader.loadTestsFromTestCase(TestGdxDiff))
                 suite.addTests(loader.loadTestsFromTestCase(TestGdxMerge))
+                suite.addTests(loader.loadTestsFromTestCase(TestGdx2Veda))
 
         return suite
 

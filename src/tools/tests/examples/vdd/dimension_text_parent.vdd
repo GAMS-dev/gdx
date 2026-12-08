@@ -1,0 +1,16 @@
+* [DimensionText] on the parent tab: gdx2veda stops with exit code 0 before
+* it writes any file
+[Dimensions]
+Attribute  a
+Region     r
+Process    p
+Period     t
+
+[ParentDimension]
+Region Process
+
+[DataEntries]
+CAP  cap  r p t
+
+[DimensionText]
+r  r

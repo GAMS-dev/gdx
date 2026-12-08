@@ -1,0 +1,8 @@
+"Region","east","byprocess","wind"
+"Region","south","byprocess","coal"
+"Process","-","fossil","coal"
+"Process","-","fossil","gas"
+"Process","north","regional","wind"
+"Process","north","regional","coal"
+"Process","east","regional","gas"
+"Process","south","regional","solar"
