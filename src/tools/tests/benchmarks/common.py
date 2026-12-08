@@ -1,5 +1,6 @@
 import os
 import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -32,7 +33,9 @@ def benchmark_executable(
     result_name: str | None = None,
 ) -> None:
     executable_path = get_executable_path(executable_name)
-    command_as_strings = [str(element) for element in command]
+    # hyperfine splits a command like a POSIX shell, so quote each word: a
+    # backslash in a Windows path would escape the next character otherwise
+    command_as_strings = [shlex.quote(str(element)) for element in command]
     result_path = DIRECTORY_PATHS.results / f"{result_name or executable_name}.md"
 
     full_command = [
@@ -45,7 +48,7 @@ def benchmark_executable(
         str(result_path),
         "--command-name",
         f"{executable_name} (C++)",
-        " ".join([str(executable_path), *command_as_strings]),
+        " ".join([shlex.quote(str(executable_path)), *command_as_strings]),
         "--command-name",
         f"{executable_name} (Delphi)",
         " ".join([executable_name, *command_as_strings]),
