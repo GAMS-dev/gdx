@@ -2360,7 +2360,7 @@ int TGXFileObj::gdxGetSpecialValues( double *AVals )
    {
       // NOTE: Not covered by unit tests yet.
       const std::array svNames { "undef"s, "na"s, "posinf"s, "min"s, "eps"s };
-      constexpr std::array svIndices { sv_valund, sv_valna, sv_valpin, sv_valmin, sv_valeps };
+      static constexpr std::array svIndices { sv_valund, sv_valna, sv_valpin, sv_valmin, sv_valeps };
       for( int i = 0; i < static_cast<int>( svNames.size() ); i++ )
          debugStream << svNames[i] << "="s << AVals[svIndices[i]] << '\n';
    }
@@ -2382,7 +2382,7 @@ int TGXFileObj::gdxSetSpecialValues( const double *AVals )
    {
       // NOTE: Not covered by unit tests yet.
       const std::array svNames { "undef"s, "na"s, "posinf"s, "min"s, "eps"s };
-      constexpr std::array svIndices { sv_valund, sv_valna, sv_valpin, sv_valmin, sv_valeps };
+      static constexpr std::array svIndices { sv_valund, sv_valna, sv_valpin, sv_valmin, sv_valeps };
       for( int i = 0; i < static_cast<int>( svNames.size() ); i++ )
          debugStream << svNames[i] << "="s << AVals[svIndices[i]] << '\n';
    }
@@ -3059,7 +3059,7 @@ int TGXFileObj::gdxAcronymSetInfo( int N, const char *AName, const char *Txt, in
    if( TraceLevel >= TraceLevels::trl_some )
       WriteTrace( "AcronymSetInfo: "s + AName + " index = " + rtl::sysutils_p3::IntToStr( AIndx ) ); // NOTE: Not covered by unit tests yet.
 
-   if( ErrorCondition( N >= 1 || N <= (int) AcronymList->size(), ERR_BADACRONUMBER ) ) return false;
+   if( ErrorCondition( N >= 1 && N <= (int) AcronymList->size(), ERR_BADACRONUMBER ) ) return false;
    if( auto &obj = ( *AcronymList )[N - 1];
       in( fmode, AnyWriteMode ) || obj.AcrAutoGen )
    {
@@ -3095,7 +3095,7 @@ int TGXFileObj::gdxAcronymGetMapping( int N, int &orgIndx, int &newIndx, int &au
 {
    if( TraceLevel >= TraceLevels::trl_some )
       WriteTrace( "AcronymGetMapping: N = "s + rtl::sysutils_p3::IntToStr( N ) ); // NOTE: Not covered by unit tests yet.
-   if( ErrorCondition( N >= 1 || N <= (int) AcronymList->size(), ERR_BADACRONUMBER ) ) return false;
+   if( ErrorCondition( N >= 1 && N <= (int) AcronymList->size(), ERR_BADACRONUMBER ) ) return false;
    const auto &obj = ( *AcronymList )[N - 1];
    orgIndx = obj.AcrMap;
    newIndx = obj.AcrReadMap;

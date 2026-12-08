@@ -213,6 +213,7 @@ set(tests
 	src/tests/gdxtests.hpp
 	src/tests/gdxtests.cpp
 	src/tests/gxfiletests.cpp
+	src/tests/docexamplestests.cpp
 
 	src/tests/gdlib/gmsdatatests.cpp
 	src/tests/gdlib/gmsobjtests.cpp

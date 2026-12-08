@@ -1,7 +1,14 @@
 ---
+- 7.12.5:
+    - Added gdx2veda, a C++ port of the Delphi tool that writes the data of a GDX file as VEDA cube files (`.vd`, `.vde`, `.vds`) as defined by a `.vdd` file. Its output matches the Delphi version byte for byte. On faulty `.vdd` files that make the Delphi version fail an assertion or crash, it stops with an internal error and exit code 1.
+- 7.12.4:
+    - Fixed set element texts that differ only in case being merged into one text when writing or reading a GDX file (regression in 7.12.3).
 - 7.12.3:
-    - GDX tools
-      - Added gdx2veda, a C++ port of the Delphi tool that writes the data of a GDX file as VEDA cube files (`.vd`, `.vde`, `.vds`) as defined by a `.vdd` file. Its output is byte-identical to the Delphi version, which the new tests check against golden files. On faulty `.vdd` files that make the Delphi version abort with a failed assertion or a crash, it stops with an internal error and exit code 1 instead.
+    - Fixed the acronym number range check in `gdxAcronymSetInfo` and `gdxAcronymGetMapping`. An invalid number now returns an error instead of reading out of bounds.
+    - Fixed the C++ examples in the README. They are now checked by unit tests.
+    - Small fixes in shared GAMS infrastructure code.
+    - gdxdiff can now write its output file to another file system than the working directory.
+    - gdxdump, gdxdiff and gdxmerge no longer overflow a buffer when the GDX library can't be loaded (on macOS gdxdump and gdxmerge aborted).
 - 7.12.2:
     - Fixed floating point exception handling being a no-op on x86_64; MXCSR is now also taken into account on Intel macOS.
     - Fixed an inverted condition in `TXStrHashList::GetSortedStr` that returned unsorted results.

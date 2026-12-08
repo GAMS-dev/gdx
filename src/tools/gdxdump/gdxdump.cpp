@@ -815,7 +815,7 @@ void WriteSymbolInfo() {
 }
 
 void WriteDomainInfo() {
-  constexpr std::array StrDInfo{"N/A", "None", "Relaxed", "Regular"};
+  static constexpr std::array StrDInfo{"N/A", "None", "Relaxed", "Regular"};
 
   library::ShortString AName;
   int ADim, iATyp, NrSy, NrUel, w1, dinfo;

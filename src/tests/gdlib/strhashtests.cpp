@@ -58,6 +58,36 @@ TEST_CASE( "Adding some set element names that are mapped to numbers" )
    runTest<TXStrHashList<int>>( nums );
 }
 
+// Exposes the protected hash function, to check the premise of the next test
+struct CaseSensitiveListWithHash : TXCSStrHashList<int> {
+   using TXCSStrHashList<int>::Hash;
+};
+
+TEST_CASE( "Case-sensitive list keeps strings that differ only in case apart when their hashes collide" )
+{
+   // "abkqxhnmjt" and "AbkqXhNMjt" have the same case-sensitive hash in a small table (997 buckets), so AddObject
+   // compares them with EntryEqual, which must not ignore case for TXCSStrHashList, but does for TXStrHashList
+   CaseSensitiveListWithHash shlst;
+   const int n1 { shlst.Add( "abkqxhnmjt", 10 ) };
+   REQUIRE_EQ( shlst.Hash( "abkqxhnmjt" ), shlst.Hash( "AbkqXhNMjt" ) );
+   const int n2 { shlst.Add( "AbkqXhNMjt", 10 ) };
+   REQUIRE_EQ( 0, n1 );
+   REQUIRE_EQ( 1, n2 );
+   REQUIRE_EQ( 2, shlst.Count() );
+   REQUIRE_EQ( "abkqxhnmjt"s, shlst.GetString( n1 ) );
+   REQUIRE_EQ( "AbkqXhNMjt"s, shlst.GetString( n2 ) );
+   REQUIRE_EQ( n1, shlst.IndexOf( "abkqxhnmjt" ) );
+   REQUIRE_EQ( n2, shlst.IndexOf( "AbkqXhNMjt" ) );
+   // adding again finds the existing entries
+   REQUIRE_EQ( n1, shlst.Add( "abkqxhnmjt", 10 ) );
+   REQUIRE_EQ( n2, shlst.Add( "AbkqXhNMjt", 10 ) );
+
+   // the case-insensitive list maps both to one entry
+   TXStrHashList<int> cilst;
+   REQUIRE_EQ( cilst.Add( "abkqxhnmjt", 10 ), cilst.Add( "AbkqXhNMjt", 10 ) );
+   REQUIRE_EQ( 1, cilst.Count() );
+}
+
 TEST_SUITE_END();
 
 }

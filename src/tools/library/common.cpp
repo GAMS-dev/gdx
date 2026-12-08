@@ -81,7 +81,7 @@ std::string valTypStr(const int i) {
     return "Unknown";
   }
 
-  constexpr std::array valsTypTxt{"L", "M", "LO", "UP", "SCALE"};
+  static constexpr std::array valsTypTxt{"L", "M", "LO", "UP", "SCALE"};
   return valsTypTxt[i];
 
   // std::string result{gmsValTypeText[i]};
@@ -98,7 +98,7 @@ std::string varTypStr(const int i) {
     return "Unknown";
   }
 
-  constexpr std::array varsTypTxt{
+  static constexpr std::array varsTypTxt{
       "unknown ",
       "binary  ",
       "integer ",
@@ -120,7 +120,7 @@ std::string specialValueStr(const int i) {
     return "Unknown";
   }
 
-  constexpr std::array svTxt{"Undf", "NA", "+Inf", "-Inf", "Eps", "0", "AcroN"};
+  static constexpr std::array svTxt{"Undf", "NA", "+Inf", "-Inf", "Eps", "0", "AcroN"};
   return svTxt[i];
 
   // return gmsSVText[i];

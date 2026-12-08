@@ -27,7 +27,6 @@
 #include <windows.h>
 #undef max
 #endif
-#include <charconv>
 
 #if defined( GXFILE_CPPWRAP )
 #include "gdxcppwrap.hpp"
@@ -1721,6 +1720,28 @@ TEST_CASE( "Test acronym facilities" )
    fs::remove( fn );
 }
 
+TEST_CASE( "Test acronym functions reject an out of range acronym number" )
+{
+   const auto fn { "acronym_range.gdx"s };
+   testWrite( fn, []( TGXFileObj &pgx ) {
+      REQUIRE( pgx.gdxAcronymAdd( "myacr", "my acronym", 23 ) );
+      REQUIRE_EQ( 1, pgx.gdxAcronymCount() );
+      int orgIx, newIx, autoIx;
+      for( const int N : { 0, 2 } )
+      {
+         REQUIRE_FALSE( pgx.gdxAcronymSetInfo( N, "myacr", "my acronym", 23 ) );
+         REQUIRE_EQ( -100048, pgx.gdxGetLastError() );// ERR_BADACRONUMBER
+         REQUIRE_FALSE( pgx.gdxAcronymGetMapping( N, orgIx, newIx, autoIx ) );
+         REQUIRE_EQ( -100048, pgx.gdxGetLastError() );// ERR_BADACRONUMBER
+      }
+      // valid acronym number still works
+      REQUIRE( pgx.gdxAcronymSetInfo( 1, "myacr_mod", "my acronym", 23 ) );
+      REQUIRE( pgx.gdxAcronymGetMapping( 1, orgIx, newIx, autoIx ) );
+      REQUIRE_EQ( 23, orgIx );
+   } );
+   fs::remove( fn );
+}
+
 TEST_CASE( "Test comments addition and querying" )
 {
    auto fn { "comments.gdx"s };
@@ -1766,6 +1787,55 @@ TEST_CASE( "Test writing and reading set element texts more exhaustively" )
       REQUIRE_FALSE( pgx.gdxGetElemText( hi, txt, node ) );
       REQUIRE_FALSE( pgx.gdxGetElemText( 1, txt, node ) );
    } );
+   fs::remove( fn );
+}
+
+// Two set texts that differ only in case and have the same hash in the (case-sensitive) set text list
+static const std::array<std::string, 2> caseCollidingTexts { "abkqxhnmjt"s, "AbkqXhNMjt"s };
+
+// Reads set s (symbol 1, two elements) and checks each element's text
+static void checkCaseCollidingTextsRead( TGXFileObj &pgx )
+{
+   int nrRecs, dimFrst, elemNode;
+   TgdxUELIndex keys;
+   TgdxValues values;
+   char elemTxt[GMS_SSSIZE];
+   REQUIRE( pgx.gdxDataReadRawStart( 1, nrRecs ) );
+   REQUIRE_EQ( 2, nrRecs );
+   for( const auto &txt: caseCollidingTexts )
+   {
+      REQUIRE( pgx.gdxDataReadRaw( keys.data(), values.data(), dimFrst ) );
+      REQUIRE( pgx.gdxGetElemText( static_cast<int>( values[GMS_VAL_LEVEL] ), elemTxt, elemNode ) );
+      REQUIRE_EQ( txt, elemTxt );
+   }
+   REQUIRE( pgx.gdxDataReadDone() );
+}
+
+TEST_CASE( "Set texts that differ only in case and collide in the set text hash get their own text numbers" )
+{
+   const std::string fn { "casecollidingtexts.gdx" };
+   testWrite( fn, [&]( TGXFileObj &pgx ) {
+      REQUIRE( pgx.gdxUELRegisterRawStart() );
+      REQUIRE( pgx.gdxUELRegisterRaw( "i1" ) );
+      REQUIRE( pgx.gdxUELRegisterRaw( "i2" ) );
+      REQUIRE( pgx.gdxUELRegisterDone() );
+      int txtNr1, txtNr2;
+      REQUIRE( pgx.gdxAddSetText( caseCollidingTexts[0].c_str(), txtNr1 ) );
+      REQUIRE( pgx.gdxAddSetText( caseCollidingTexts[1].c_str(), txtNr2 ) );
+      REQUIRE_EQ( 1, txtNr1 );
+      REQUIRE_EQ( 2, txtNr2 );
+      REQUIRE( pgx.gdxDataWriteRawStart( "s", "case pair", 1, dt_set, 0 ) );
+      TgdxUELIndex keys {};
+      TgdxValues values {};
+      keys[0] = 1;
+      values[GMS_VAL_LEVEL] = txtNr1;
+      REQUIRE( pgx.gdxDataWriteRaw( keys.data(), values.data() ) );
+      keys[0] = 2;
+      values[GMS_VAL_LEVEL] = txtNr2;
+      REQUIRE( pgx.gdxDataWriteRaw( keys.data(), values.data() ) );
+      REQUIRE( pgx.gdxDataWriteDone() );
+   } );
+   testRead( fn, checkCaseCollidingTextsRead );
    fs::remove( fn );
 }
 
@@ -2041,73 +2111,6 @@ TEST_CASE( "Test filter" )
       filterAction[0] = filterAction[1] = 23;
       REQUIRE_FALSE( pgx.gdxDataReadFilteredStart( 5, filterAction.data(), nrRecs ) );// symbol 'd'
    } );
-}
-
-TEST_CASE("Test filter example from README")
-{
-   if( !hasGAMSinstalled() )
-   {
-      std::cout << "Skipping test since GAMS system is not found!" << std::endl;
-      return;
-   }
-
-   const auto fn { "filtex.gms"s }, log_fn { "filtexLog.txt"s }, gdx_fn { "filtex.gdx"s };
-
-   {
-      std::ofstream ofs {fn};
-      ofs << "set I /New-York,Chicago,Topeka,Stockholm/;\nparameter A(I,*);\n"s;
-   }
-
-   auto rc = std::system( ( gamsToolCall( "gams"s ) + " "s + fn + " gdx=default lo=0 o=lf > " + log_fn ).c_str() );
-   REQUIRE_FALSE( rc );
-   fs::remove( fn );
-   fs::remove( log_fn );
-   fs::remove( "lf" );
-   // Roughly the example for the filter usage from the README.md comes here...
-   testRead( gdx_fn, []( TGXFileObj &gdx ) {
-      REQUIRE(gdx.gdxUELRegisterMapStart());
-      REQUIRE( gdx.gdxUELRegisterMap( 1000, "New-York" ) );
-      REQUIRE( gdx.gdxUELRegisterMap( 2000, "Chicago" ) );
-      REQUIRE(gdx.gdxUELRegisterDone());
-      REQUIRE( gdx.gdxFilterRegisterStart( 123 ) );
-      REQUIRE( gdx.gdxFilterRegister(1000) );
-      REQUIRE( gdx.gdxFilterRegister(2000) );
-      REQUIRE( gdx.gdxFilterRegisterDone() );
-      constexpr std::array<int, 2> filterAction {123, gdx::DOMC_EXPAND};
-      int NrUnMapped, LastMapped;
-      REQUIRE( gdx.gdxUMUelInfo( NrUnMapped, LastMapped ) );
-      int SyNr;
-      REQUIRE( gdx.gdxFindSymbol( "A", SyNr ) );
-      sstring SyName {};
-      int SyDim, SyTyp;
-      REQUIRE( gdx.gdxSymbolInfo( SyNr, SyName.data(), SyDim, SyTyp ) );
-      REQUIRE_EQ( SyDim, 2 );
-      REQUIRE_EQ( SyTyp, dt_par );
-      int NrRecs;
-      REQUIRE( gdx.gdxDataReadFilteredStart( SyNr, filterAction.data(), NrRecs ) );
-      std::array<int, 2> IndxI {};
-      std::array<double, GMS_VAL_MAX> Values {};
-      int DimFrst;
-      for( int N { 1 }; N <= NrRecs; N++ )
-      {
-         REQUIRE( gdx.gdxDataReadMap( N, IndxI.data(), Values.data(), DimFrst ) );
-         // Do something with IndxI and Values here!
-      }
-      REQUIRE( gdx.gdxDataReadDone() );
-      int NewLastMapped;
-      // see if there are new unique elements
-      REQUIRE( gdx.gdxUMUelInfo( NrUnMapped, NewLastMapped ) );
-      if( NewLastMapped > LastMapped )
-      {
-         for( int N { LastMapped + 1 }; N <= NewLastMapped; N++ )
-         {
-            sstring S {};
-            REQUIRE( gdx.gdxGetUEL( N, S.data() ) );
-            //std::cout << "New element " << N << " = " << S.data() << '\n';
-         }
-      }
-   });
-   fs::remove( gdx_fn );
 }
 
 TEST_CASE( "Test setting trace level" )
@@ -2812,105 +2815,6 @@ TEST_CASE("Mapped writing does not like UELs inserted raw")
       REQUIRE_EQ(-100004, pgx.gdxGetLastError());
    } );
    fs::remove( fn );
-}
-
-TEST_CASE("Example from README markdown")
-{
-   // skip test in CI
-   if( const char *val = std::getenv( "GITLAB_CI" );
-      val != nullptr && std::string_view(val) == "true"sv)
-      return;
-
-   constexpr char testFn[] = "test.gdx";
-   constexpr int vallevel = GMS_VAL_LEVEL;
-
-   {
-      //Create GDX object and open file for writing
-      int ErrNr;
-      TGXFileObj gdx;
-      gdx.gdxOpenWriteEx( testFn, "testing", 0, ErrNr);
-
-      //register some unique elements
-      gdx.gdxUELRegisterRawStart();
-      for(int N{}; N<5; N++)
-      {
-         std::array<char, 32> buf {"uel"};
-         auto [ptr, ec] = std::to_chars(buf.data()+3, buf.data()+buf.size()-1, N);
-         *ptr = '\0';
-         gdx.gdxUELRegisterRaw( buf.data() );
-      }
-      gdx.gdxUELRegisterDone();
-
-      //write a parameter with two acronyms
-      TgdxUELIndex uels;
-      TgdxValues values;
-      gdx.gdxDataWriteRawStart( "symb1", "text for symb1", 1, dt_par, 0);
-      for(int N{}; N<5; N++) {
-         uels[0] = N;
-         values[vallevel] = (N == 1 || N == 3) ? gdx.gdxAcronymValue( N ) : N;
-         gdx.gdxDataWriteRaw( uels.data(), values.data());
-      }
-      gdx.gdxDataWriteDone();
-
-      //provide the names for the acronyms used
-      int acrindx;
-      char acrtext[256], acrname[256];
-      for(int N{}; N<gdx.gdxAcronymCount(); N++) {
-         gdx.gdxAcronymGetInfo( N, acrname, acrtext, acrindx);
-         if(acrindx == 2)
-            gdx.gdxAcronymSetInfo( N, "acro1", "Some text for acro1", acrindx);
-         else if(acrindx == 4)
-            gdx.gdxAcronymSetInfo( N, "acro2", "Some text for acro2", acrindx);
-      }
-
-      //final check for errors before we close the file
-      if( int N = gdx.gdxClose() ) {
-         char ErrMsg[256];
-         gdx.gdxErrorStr(N, ErrMsg);
-         std::cout << "Error writing file = " << ErrMsg << std::endl;
-         exit(1);
-      }
-   }
-
-   {
-      TGXFileObj gdx;
-      int ErrNr;
-      //open the file we just created
-      gdx.gdxOpenRead( testFn, ErrNr);
-      if(ErrNr) {
-         std::cout << "Error opening file, nr = " << ErrNr << std::endl;
-         exit(1);
-      }
-
-      //give acronym indices using the name of the acronym
-      gdx.gdxAcronymSetInfo( 1, "acro1", "", 1000);
-      gdx.gdxAcronymSetInfo( 2, "acro2", "", 1001);
-
-      //read the parameter
-      TgdxUELIndex UELs;
-      TgdxValues Vals;
-      int NrRecs, FDim;
-      gdx.gdxDataReadRawStart( 1, NrRecs);
-      while(gdx.gdxDataReadRaw( UELs.data(), Vals.data(), FDim)) {
-         if( int N = gdx.gdxAcronymIndex( Vals[vallevel] ); !N)
-            std::cout << Vals[vallevel];
-         else
-            std::cout << "Acronym: index = " << N << '\n';
-      }
-      gdx.gdxDataReadDone();
-
-      ErrNr = gdx.gdxClose();
-      //final error check before closing the file
-      if(ErrNr) {
-         char ErrMsg[256];
-         gdx.gdxErrorStr(ErrNr, ErrMsg);
-         std::cout << "Error reading file = " << ErrMsg;
-         FAIL("Error reading file = ", ErrMsg);
-      }
-   }
-
-   std::filesystem::remove(testFn);
-
 }
 
 TEST_CASE( "Test reading truncated GDX files fails with an error code instead of allocating without bound" )
