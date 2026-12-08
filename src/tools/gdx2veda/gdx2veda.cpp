@@ -155,14 +155,16 @@ void ShortHelp(const library::AuditLine &auditLine) {
                "\n";
 }
 
-void WriteDataLine() {
+// WriteDataLine and WriteVedaLine append to the line instead of writing to the
+// stream: many small writes to an ofstream are slow with MSVC, which locks the
+// file for each of them
+void WriteDataLine(std::string &line) {
   for (int i{1}; i <= MaxSyDim + 2; i++) {
-    f << DataLine[i] << ',';
+    line += DataLine[i];
+    line += ',';
   }
 }
 
-// Appends to the line instead of writing to the stream: many small writes to
-// an ofstream are slow with MSVC, which locks the file for each of them
 void WriteVedaLine(std::string &line) {
   for (int i{1}; i <= NumDimension; i++) {
     line += DataLine[i];
@@ -451,20 +453,6 @@ std::string_view DataText(const int type) {
   }
 }
 
-void WriteSpecialOrNumber(const double v) {
-  std::string mappedValue;
-  bool isAString{};
-  if (IsASpecialValue(v, mappedValue, isAString)) {
-    if (isAString) {
-      f << ShortString('"' + mappedValue + '"') << '\n';
-    } else {
-      f << mappedValue << '\n';
-    }
-  } else {
-    f << gdlib::strutilx::DblToStr(v) << '\n';
-  }
-}
-
 // Copies the changed index positions of the record into the data line. For a
 // scalar, First is 0 and the Delphi version reads Elements[0], which lies
 // outside of the array and is empty, so the name column becomes "".
@@ -511,13 +499,20 @@ int DumpGdx() {
     return 1;
   }
 
+  // Each record is collected in line and written at once, see WriteDataLine
+  std::string line;
+  const auto writeLine = [&line] {
+    f.write(line.data(), static_cast<std::streamsize>(line.size()));
+  };
+
   DataLine[1] = '"' + gdlib::strutilx::ExtractFileNameEx(FnGdx) + '"';
   DataLine[2] = "\"Name\"";
   for (int i{1}; i <= MaxSyDim; i++) {
     DataLine[i + 2] = "\"Index " + std::to_string(i) + '"';
   }
-  WriteDataLine();
-  f << "\"Value\",\"Text\"\n";
+  WriteDataLine(line);
+  line += "\"Value\",\"Text\"\n";
+  writeLine();
 
   for (SyNr = 1; SyNr <= NrSy; SyNr++) {
     SyName = GetSymbolName(SyNr, SyDim, SyType);
@@ -533,14 +528,17 @@ int DumpGdx() {
       gdxDataReadStrStart(PGX, SyNr, &NrRecs);
       while (gdxDataReadStr(PGX, ElementsPtrs, Values, &First) != 0) {
         SetDataLineElements();
-        WriteDataLine();
+        line.clear();
+        WriteDataLine(line);
         const int nn{Round(Values[GMS_VAL_LEVEL])};
-        f << nn;
-        if (nn == 0) {
-          f << '\n';
-        } else {
-          f << ",\"" << GetElemText(nn, NodeNr) << "\"\n";
+        line += std::to_string(nn);
+        if (nn != 0) {
+          line += ",\"";
+          line += GetElemText(nn, NodeNr);
+          line += '"';
         }
+        line += '\n';
+        writeLine();
       }
       break;
 
@@ -549,8 +547,11 @@ int DumpGdx() {
       gdxDataReadStrStart(PGX, SyNr, &NrRecs);
       while (gdxDataReadStr(PGX, ElementsPtrs, Values, &First) != 0) {
         SetDataLineElements();
-        WriteDataLine();
-        WriteSpecialOrNumber(Values[GMS_VAL_LEVEL]);
+        line.clear();
+        WriteDataLine(line);
+        WriteValue(line, Values[GMS_VAL_LEVEL]);
+        line += '\n';
+        writeLine();
       }
       break;
 
@@ -561,9 +562,12 @@ int DumpGdx() {
         SetDataLineElements();
         for (int i{1}; i <= MaxSuff; i++) {
           DataLine[2] = ShortString('"' + SyName + '.' + NameSuff[i] + '"');
-          WriteDataLine();
+          line.clear();
+          WriteDataLine(line);
           // The suffix lm writes the scale
-          WriteSpecialOrNumber(Values[i - 1]);
+          WriteValue(line, Values[i - 1]);
+          line += '\n';
+          writeLine();
         }
       }
       break;
