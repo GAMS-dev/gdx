@@ -368,14 +368,15 @@ codecov-leg:
 #    pull_policy: [always, if-not-present]
     entrypoint: [""]
   script:
+    # As of 2026.02.024 this is broken. The deadline was 2026.02.01
+    - sed -i 's/\(sha1\.second_preimage_resistance =\).*/\1 9999-01-01/' /usr/share/apt/default-sequoia.config
+    - apt-get update -y
+    # unzip is needed by fetch_gams.py (.get-gams) to unpack the GAMS installer, the image lacks it
+    - apt-get install -y python3-pip python3-venv unzip
     - !reference [ .get-gams ]
     - !reference [ .gams-folder-leg ]
     - test -d /cache/ccache && export CCACHE_DIR=/cache/ccache
     - GAMS_PATH=/cache/gams-installs/`cat gams_folder_leg.txt`
-    # As of 2026.02.024 this is broken. The deadline was 2026.02.01
-    - sed -i 's/\(sha1\.second_preimage_resistance =\).*/\1 9999-01-01/' /usr/share/apt/default-sequoia.config
-    - apt-get update -y
-    - apt-get install -y python3-pip python3-venv
     - python3 -m venv /tmp/venv
     - . /tmp/venv/bin/activate
     - python -m pip install gcovr
